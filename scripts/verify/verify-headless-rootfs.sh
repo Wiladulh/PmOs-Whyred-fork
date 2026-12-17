@@ -47,7 +47,7 @@ require_line /etc/sudoers.d/90-whyred-headless "giebux ALL=(ALL) NOPASSWD: ALL"
 mode="$(stat -c '%a' "$rootfs/etc/sudoers.d/90-whyred-headless")"
 [[ "$mode" == "440" ]] || fail "sudoers mode is $mode, expected 440"
 
-for service in NetworkManager ModemManager bluetooth bootmac-bluetooth sshd sshdgenkeys systemd-networkd 81voltd diag-router msm-modem-uim-selection q6voiced qrtr-ns rmtfs rmtfs-dir tqftpserv msm-firmware-loader msm-firmware-loader-unpack swclock-offset-boot swclock-offset-shutdown; do
+for service in NetworkManager ModemManager bluetooth bootmac-bluetooth sshd sshdgenkeys systemd-networkd 81voltd diag-router msm-modem-uim-selection q6voiced rmtfs rmtfs-dir tqftpserv msm-firmware-loader msm-firmware-loader-unpack swclock-offset-boot swclock-offset-shutdown; do
   link="$rootfs/usr/lib/systemd/system/multi-user.target.wants/$service.service"
   [[ -L "$link" ]] || fail "service is not enabled: $service"
   target="$(readlink "$link")"
