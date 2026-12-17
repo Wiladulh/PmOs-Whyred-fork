@@ -218,8 +218,10 @@ jobs:
           The whyred-health command reports available thermal and power data.
 
           Display and touchscreen drivers are disabled. There is no GUI.
-          Qualcomm modem/QMI/RMNET code is retained where present, but LTE data
-          service is not verified and must not be assumed to work.
+          Qualcomm QMI/RMNET kernel code, NetworkManager WWAN and ModemManager
+          userspace are included for experiments. LTE data service is not
+          verified; CONFIG_WWAN is disabled in the audited kernel config, so
+          do not assume the internal modem can provide internet.
 
           Flashing (only after checking the device is in fastboot mode):
             fastboot flash boot boot.img
