@@ -23,7 +23,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - name: Clone source using SHA-256 Git object format
         shell: bash
@@ -38,7 +38,7 @@ jobs:
       - name: Restore verified kernel source archive
         uses: Wiladulh/github-actions-library/actions/universal@v1
         with:
-          name: whyred-kernel-source
+          name: whyred-build-inputs
           path: |
             ~/.cache/whyred/linux-v7.0.14-sdm660.tar.gz
             ~/.cache/whyred/LLVM-23.1.6-Linux-X64.tar.zst
