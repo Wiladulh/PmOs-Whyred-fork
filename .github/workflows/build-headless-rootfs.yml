@@ -284,6 +284,7 @@ jobs:
           Internal LTE data service is experimental and has not been verified end-to-end.
           Audio packages include generic SDM660 UCM profiles, but the pinned Whyred DTS
           has no ADSP/audio node; functional audio is therefore not established.
+          The pinned Whyred DTS also has no CAMSS camera nodes, so camera capture is not supported.
           CONFIG_USB_NET_QMI_WWAN is for USB modems, not proof of internal LTE.
 
           Flash only with the bootloader unlocked and the device in fastboot mode.
