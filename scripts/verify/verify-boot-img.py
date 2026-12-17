@@ -20,6 +20,7 @@ import gzip
 import os
 import re
 import struct
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -243,7 +244,8 @@ def main():
         with tempfile.TemporaryDirectory(prefix="whyred-module-verify-") as verify_dir:
             module_tmp = os.path.join(verify_dir, "module.ko")
             for path in sorted(mods):
-                blob = open(path, "rb").read()
+                with open(path, "rb") as module_file:
+                    blob = module_file.read()
                 if path.endswith(".zst"):
                     raw = subprocess.run(
                         ["zstd", "-dc", "-q"], input=blob,
@@ -297,6 +299,7 @@ def main():
         if args.headless:
             ok = False
 
+    shutil.rmtree(tmpdir, ignore_errors=True)
     print("\nRESULT     : %s" % ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 
