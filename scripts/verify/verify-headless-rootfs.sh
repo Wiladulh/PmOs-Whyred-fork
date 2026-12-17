@@ -53,7 +53,7 @@ require_file /etc/modules-load.d/99-whyred-headless.conf
 require_line /etc/modules-load.d/99-whyred-headless.conf "qcom_smbx"
 require_line /etc/modules-load.d/99-whyred-headless.conf "usb_f_ncm"
 require_file /lib/modules/7.0.14-sdm660/kernel/drivers/power/supply/qcom_smbx.ko.zst
-for module in $(find "$rootfs/lib/modules/7.0.14-sdm660" -type f \\( -name '*.ko.zst' -o -name '*.ko' \\)); do
+for module in $(find "$rootfs/lib/modules/7.0.14-sdm660" -type f \( -name '*.ko.zst' -o -name '*.ko' \)); do
     name="$(basename "$module" | tr '[:upper:]' '[:lower:]')"
     case "$name" in
         *panel*|*touchscreen*|*synaptics*|*goodix*|*novatek*|*nvt*|*ft5*|*rmi4*|*edt*|*backlight*|*lcd*|*drm*|*mdss*|*dsi*|*simpledrm*|*fb*|*hid_multitouch*)
