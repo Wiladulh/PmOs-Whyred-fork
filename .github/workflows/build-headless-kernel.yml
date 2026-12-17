@@ -138,6 +138,15 @@ jobs:
           set -euo pipefail
           SOURCE_DIR="$SOURCE_DIR" WORK_DIR="$RUNNER_TEMP/whyred-kernel-build" ARTIFACT_DIR="$ARTIFACT_DIR" bash scripts/build/build-headless-kernel.sh
 
+      - name: Verify relocatable artifact checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd out/headless-kernel
+          awk 'length($1) == 64 && $1 ~ /^[0-9a-f]+$/ { print }' BUILD-MANIFEST.txt > SHA256SUMS
+          test -s SHA256SUMS
+          sha256sum -c SHA256SUMS
+
       - name: Upload verified kernel artifacts
         uses: actions/upload-artifact@v4
         with:
