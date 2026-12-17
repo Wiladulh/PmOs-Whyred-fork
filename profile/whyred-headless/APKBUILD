@@ -33,6 +33,14 @@ depends="
 	modemmanager-systemd
 	msm-modem
 	msm-modem-systemd
+	q6voiced
+	q6voiced-systemd
+	qcom-diag
+	qcom-diag-systemd
+	rmtfs
+	rmtfs-systemd
+	tqftpserv
+	tqftpserv-systemd
 	openssh-server-pam
 	openssh-server-pam-systemd
 	sudo
