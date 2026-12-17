@@ -281,7 +281,7 @@ jobs:
 
           Display and touchscreen drivers are disabled. There is no GUI.
           Qualcomm QRTR/RMNET/IPA and remoteproc modules, NetworkManager WWAN,
-          ModemManager, msm-modem support services, and device firmware are included.
+          ModemManager, soc-qcom-modem services, Qualcomm PulseAudio support, and device firmware are included.
           Internal LTE data service is experimental and has not been verified end-to-end.
           CONFIG_USB_NET_QMI_WWAN is for USB modems, not proof of internal LTE.
 
