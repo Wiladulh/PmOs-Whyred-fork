@@ -39,6 +39,7 @@ source="
 	10-whyred-usb-unmanaged.conf
 	10-whyred-usb0.network
 	10-whyred-sshd.conf
+	99-whyred-headless.modules
 	whyred-health
 	strip-btf-modules
 	"
@@ -52,6 +53,8 @@ package() {
 		"$pkgdir"/etc/systemd/network/10-whyred-usb0.network
 	install -Dm644 "$srcdir"/10-whyred-sshd.conf \
 		"$pkgdir"/etc/ssh/sshd_config.d/10-whyred-headless.conf
+	install -Dm644 "$srcdir"/99-whyred-headless.modules \
+		"$pkgdir"/etc/modules-load.d/99-whyred-headless.conf
 	install -Dm755 "$srcdir"/whyred-health \
 		"$pkgdir"/usr/local/bin/whyred-health
 	install -Dm755 "$srcdir"/strip-btf-modules \
@@ -69,4 +72,11 @@ post_install() {
 	/usr/libexec/whyred-headless/strip-btf-modules
 }
 
-sha512sums=""
+sha512sums="
+98357776e02b8aff3b585280bf9d4a3082ae8ad694ac880616ca66fec423ee2a645bf65840194e51d0345c6a60fa4c426f183a955ac0233e77c1fa476fb90499  10-whyred-usb-unmanaged.conf
+1f8e424b2bea8f08cf26967f32aa3826bc362d95a767faf64777724e39a456bdf803d3d7cbf2744d6921896fb6306461ef3715a8d6a7fb9b95fac64d85141685  10-whyred-usb0.network
+afe34f8ab5d222b1ee7d2d4f04cb0ee7c5e54f47b1cfb4bd15a7520efa256bcb3ccd9c8758163e33468ffaf783c75218583e7e80dff93b2fa7c8103763ec5676  10-whyred-sshd.conf
+980793dcd4760cec97a528f71699ad88f5db6255083cf2fa11c999d044cb9ed368cb1d24edc477bad95cc5496e12c5d925042738abed0daee7e597ef4436d791  99-whyred-headless.modules
+447da3441361e9d6d83626c44f440019702b9be11f9a73f4f975cff5bbe857c6b985e1c004bc8572c44f1cb46cd49775b76245d1cadabc1e985c0a9386d52b20  whyred-health
+5d74e001587a013820cc8b2cc7e3281c9534c2fdb218437847a0743708a42a47a46b7890e57336d1d5933e90fbb68b1c872eb56d812cb4ab654ac9decef878c5  strip-btf-modules
+"
