@@ -28,6 +28,9 @@ depends="
 	networkmanager-systemd
 	networkmanager-tui
 	networkmanager-wifi
+	networkmanager-wwan
+	modemmanager
+	modemmanager-systemd
 	openssh-server-pam
 	openssh-server-pam-systemd
 	sudo
