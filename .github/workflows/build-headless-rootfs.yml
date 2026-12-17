@@ -184,6 +184,7 @@ jobs:
           mkdir -p "$PROFILE"
           cp -a profile/whyred-headless/. "$PROFILE/"
           pmb checksum whyred-headless
+          pmb checksum --verify whyred-headless
           pmb apkbuild_parse whyred-headless
           pmb build --arch=aarch64 whyred-headless
 
