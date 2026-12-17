@@ -33,6 +33,7 @@ kernel_release="$(make -s -C "$SRC" ARCH=arm64 LLVM=1 kernelrelease)"
   echo "Unexpected kernel version/release: $kernel_version / $kernel_release" >&2
   exit 1
 }
+printf 'Building Whyred headless kernel %s (%s)\\n' "$kernel_version" "$kernel_release"
 
 make -j"$(nproc)" -C "$SRC" ARCH=arm64 LLVM=1 Image System.map qcom/sdm636-xiaomi-whyred.dtb
 make -C "$SRC" ARCH=arm64 LLVM=1 modules_prepare
