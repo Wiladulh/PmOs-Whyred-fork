@@ -313,6 +313,7 @@ jobs:
           MODULE_COUNT="$(awk -F= '$1 == "module_count" { print $2 }' "$RUNNER_TEMP/kernel-artifact/BUILD-MANIFEST.txt")"
           cat > "$OUT_DIR/FIRMWARE-MANIFEST.txt" <<EOF
           device=xiaomi-whyred
+          firmware_project_commit=$GITHUB_SHA
           kernel_release=7.0.14-sdm660
           kernel_project_commit=$KERNEL_SHA
           kernel_workflow_run_id=$KERNEL_RUN_ID
@@ -335,7 +336,7 @@ jobs:
       - name: Upload complete headless firmware
         uses: actions/upload-artifact@v4
         with:
-          name: whyred-headless-firmware-${{ inputs.kernel_sha }}
+          name: whyred-headless-firmware-${{ github.sha }}
           path: out/whyred-headless-firmware/
           if-no-files-found: error
           compression-level: 0
