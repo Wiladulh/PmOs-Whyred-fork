@@ -39,7 +39,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          run_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$KERNEL_RUN_ID")"
           [[ "$KERNEL_RUN_ID" =~ ^[0-9]+$ ]] || {
             echo "::error::Invalid kernel workflow run ID"
             exit 1
@@ -48,6 +47,7 @@ jobs:
             echo "::error::Invalid SHA-256 kernel source commit"
             exit 1
           }
+          run_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$KERNEL_RUN_ID")"
           status="$(jq -r '.status + ":" + (.conclusion // "")' <<<"$run_json")"
           head_sha="$(jq -r '.head_sha' <<<"$run_json")"
           [[ "$status" == "completed:success" ]] || {
@@ -76,7 +76,17 @@ jobs:
           grep -Fx 'kernel_release=7.0.14-sdm660' BUILD-MANIFEST.txt
           grep -Fx 'source_commit=52437615171ebb82a6a01a99544bd095dcc18f12' BUILD-MANIFEST.txt
           grep -Fx 'module_signature_hash=sha512' BUILD-MANIFEST.txt
-          grep -Eq '^module_count=[1-9][0-9]*      - name: Clone source using SHA-256 Git object format
+          grep -Eq '^module_count=[1-9][0-9]*$' BUILD-MANIFEST.txt
+          grep -Eq '^module_signer=.+$' BUILD-MANIFEST.txt
+          awk 'length($1) == 64 && $1 ~ /^[0-9a-f]+$/ { print }' BUILD-MANIFEST.txt > SHA256SUMS
+          test -s SHA256SUMS
+          sha256sum -c SHA256SUMS
+          test -s modules/lib/modules/7.0.14-sdm660/modules.order
+          test -s modules/lib/modules/7.0.14-sdm660/modules.dep
+
+
+
+      - name: Clone source using SHA-256 Git object format
         shell: bash
         run: |
           set -euo pipefail
@@ -85,6 +95,17 @@ jobs:
           git fetch --depth=1 origin "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+      - name: Restore pmbootstrap and package caches
+        uses: Wiladulh/github-actions-library/actions/universal@v1
+        with:
+          name: whyred-rootfs-inputs
+          path: |
+            ${{ runner.temp }}/pmbootstrap-work/cache_git
+            ${{ runner.temp }}/pmbootstrap-work/packages
+          key: whyred-rootfs-${{ runner.os }}-${{ runner.arch }}-pmb-2.1.0-${{ hashFiles('profile/whyred-headless/**', 'scripts/build/patch-deviceinfo.py') }}
+          restore-keys: |
+            whyred-rootfs-${{ runner.os }}-${{ runner.arch }}-pmb-2.1.0-
 
       - name: Install pmbootstrap host dependencies
         shell: bash
@@ -162,7 +183,6 @@ jobs:
           PROFILE="$APORTS/device/testing/whyred-headless"
           mkdir -p "$PROFILE"
           cp -a profile/whyred-headless/. "$PROFILE/"
-          install -Dm644 "$RUNNER_TEMP/kernel-artifact/qcom_smbx.ko.zst" "$PROFILE/qcom_smbx.ko.zst"
           pmb checksum whyred-headless
           pmb apkbuild_parse whyred-headless
           pmb build --arch=aarch64 whyred-headless
@@ -247,392 +267,6 @@ jobs:
           ModemManager, and the device firmware packages are included. Internal
           LTE data service is experimental and has not been verified end-to-end.
           CONFIG_USB_NET_QMI_WWAN is for USB modems, not proof of internal LTE.
-
-          Flashing (only after checking the device is in fastboot mode):
-            fastboot flash boot boot.img
-            fastboot flash userdata xiaomi-whyred.img
-            fastboot reboot
-
-          WARNING: flashing userdata overwrites existing user data.
-          Do not flash or erase persist, modemst1, modemst2, fsg, modem,
-          EFS/calibration, bootloader, or other radio/provisioning partitions.
-          Back up important data before flashing.
-          EOF
-
-          (
-            cd "$OUT_DIR"
-            sha256sum boot.img xiaomi-whyred.img > SHA256SUMS
-            sha256sum -c SHA256SUMS
-          )
-          pmb shutdown
-
-      - name: Upload complete headless firmware
-        uses: actions/upload-artifact@v4
-        with:
-          name: whyred-headless-firmware-${{ inputs.kernel_sha }}
-          path: out/whyred-headless-firmware/
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 14
- BUILD-MANIFEST.txt
-          grep -Eq '^module_signer=.+      - name: Clone source using SHA-256 Git object format
-        shell: bash
-        run: |
-          set -euo pipefail
-          git init --object-format=sha256
-          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
-          git fetch --depth=1 origin "$GITHUB_SHA"
-          git checkout --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-
-      - name: Install pmbootstrap host dependencies
-        shell: bash
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y binfmt-support btrfs-progs cpio cryptsetup curl device-tree-compiler dosfstools e2fsprogs f2fs-tools git kmod kpartx lz4 openssl parted procps python3 qemu-user-static tar util-linux zstd
-          sudo apt-get clean
-
-      - name: Install pinned Nura pmbootstrap
-        shell: bash
-        run: |
-          set -euo pipefail
-          git clone --depth=1 https://gitlab.nura.eco/nura/pmbootstrap.git "$RUNNER_TEMP/pmbootstrap"
-          mkdir -p "$HOME/.local/bin"
-          ln -s "$RUNNER_TEMP/pmbootstrap/pmbootstrap.py" "$HOME/.local/bin/pmbootstrap"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          version="$("$HOME/.local/bin/pmbootstrap" --version)"
-          [[ "$version" == "2.1.0" ]] || {
-            echo "::error::Expected Nura pmbootstrap 2.1.0, got $version"
-            exit 1
-          }
-
-      - name: Configure SSH key and pmbootstrap
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$HOME/.ssh" "$(dirname "$PMB_CONFIG")"
-          chmod 700 "$HOME/.ssh"
-          curl -fsSL https://github.com/Wiladulh.keys -o "$HOME/.ssh/id_github.pub"
-          if ! grep -qE '^(ssh-ed25519|ssh-rsa|ecdsa-sha2-)' "$HOME/.ssh/id_github.pub"; then
-            echo "::error::No SSH public key is registered for GitHub account Wiladulh. Add a public key to that account before building the headless rootfs. Never upload a private key."
-            exit 1
-          fi
-          chmod 644 "$HOME/.ssh/id_github.pub"
-          cat > "$PMB_CONFIG" <<'EOF'
-          [pmbootstrap]
-          device = xiaomi-whyred
-          user = giebux
-          ui = console
-          service_manager = systemd
-          timezone = Asia/Jakarta
-          locale = en_US.UTF-8
-          hostname = whyred-headless
-          ssh_keys = True
-          ssh_key_glob = ~/.ssh/id_github.pub
-          is_default_channel = True
-          build_pkgs_on_install = False
-          EOF
-          pmbootstrap -c "$PMB_CONFIG" -w "$PMB_WORK" -j 2 -y init --shallow-initial-clone
-          pmb_config() {
-            pmbootstrap -c "$PMB_CONFIG" -w "$PMB_WORK" -j 2 config "$1"
-          }
-          [[ "$(pmb_config device)" == "xiaomi-whyred" ]]
-          [[ "$(pmb_config ui)" == "console" ]]
-          [[ "$(pmb_config service_manager)" == "systemd" ]]
-          [[ "$(pmb_config user)" == "giebux" ]]
-          [[ "$(pmb_config ssh_keys)" == "True" ]]
-
-      - name: Patch Whyred device profile and add headless package
-        shell: bash
-        run: |
-          set -euo pipefail
-          pmb() {
-            pmbootstrap -c "$PMB_CONFIG" -w "$PMB_WORK" -j 2 "$@"
-          }
-          APORTS="$(pmb config aports)"
-          test -d "$APORTS"
-          DEVICEINFO="$(find "$APORTS/device" -type f -path '*/device-xiaomi-whyred/deviceinfo' -print -quit)"
-          test -n "$DEVICEINFO"
-          DEVICE_DIR="$(dirname "$DEVICEINFO")"
-          python3 scripts/build/patch-deviceinfo.py "$DEVICE_DIR"
-          pmb deviceinfo_parse xiaomi-whyred
-
-          PROFILE="$APORTS/device/testing/whyred-headless"
-          mkdir -p "$PROFILE"
-          cp -a profile/whyred-headless/. "$PROFILE/"
-          install -Dm644 "$RUNNER_TEMP/kernel-artifact/qcom_smbx.ko.zst" "$PROFILE/qcom_smbx.ko.zst"
-          pmb checksum whyred-headless
-          pmb apkbuild_parse whyred-headless
-          pmb build --arch=aarch64 whyred-headless
-
-      - name: Build console-only rootfs with SSH access
-        shell: bash
-        run: |
-          set -euo pipefail
-          pmb() {
-            pmbootstrap -c "$PMB_CONFIG" -w "$PMB_WORK" -j 2 "$@"
-          }
-          password="$(openssl rand -hex 24)"
-          echo "::add-mask::$password"
-          pmb -y install --add whyred-headless --password "$password" --sparse
-          unset password
-
-      - name: Verify rootfs and assemble custom boot image
-        shell: bash
-        run: |
-          set -euo pipefail
-          pmb() {
-            pmbootstrap -c "$PMB_CONFIG" -w "$PMB_WORK" -j 2 "$@"
-          }
-          ROOTFS_DIR="$PMB_WORK/chroot_rootfs_xiaomi-whyred"
-          test -d "$ROOTFS_DIR"
-          scripts/verify/verify-headless-rootfs.sh "$ROOTFS_DIR"
-
-          rm -rf "$EXPORT_DIR" "$OUT_DIR"
-          mkdir -p "$EXPORT_DIR" "$OUT_DIR/kernel"
-          pmb export "$EXPORT_DIR"
-
-          BOOT_TEMPLATE="$EXPORT_DIR/boot.img"
-          ROOTFS_IMAGE="$EXPORT_DIR/xiaomi-whyred.img"
-          test -s "$BOOT_TEMPLATE"
-          test -s "$ROOTFS_IMAGE"
-
-          cp -a "$RUNNER_TEMP/kernel-artifact/." "$OUT_DIR/kernel/"
-          python3 scripts/build/pack-boot-img.py \
-            --template "$BOOT_TEMPLATE" \
-            --image "$RUNNER_TEMP/kernel-artifact/Image" \
-            --dtb "$RUNNER_TEMP/kernel-artifact/sdm636-xiaomi-whyred.dtb" \
-            --output "$OUT_DIR/boot.img" \
-            --keep-ramdisk
-          python3 scripts/verify/verify-boot-img.py \
-            "$OUT_DIR/boot.img" \
-            --expect-version 7.0.14-sdm660 \
-            --expect-voltage 4082304 \
-            --headless
-
-          cp "$ROOTFS_IMAGE" "$OUT_DIR/xiaomi-whyred.img"
-          cat > "$OUT_DIR/README-HEADLESS.txt" <<'EOF'
-          Xiaomi Redmi Note 5 Pro (whyred) — headless postmarketOS firmware
-
-          Contents:
-            boot.img             Custom 7.0.14-sdm660 kernel + headless initramfs
-            xiaomi-whyred.img    Root filesystem image for the userdata partition
-            kernel/              Kernel build manifest, config, DTB and module
-
-          Headless access:
-            User: giebux
-            SSH authentication: public key registered on GitHub account Wiladulh
-            USB NCM device address: 172.16.42.1/16
-            Configure the host USB network interface as 172.16.42.2/16, then:
-              ssh giebux@172.16.42.1
-
-          The giebux account has passwordless sudo for headless recovery.
-          The SSH private key is therefore root-equivalent; protect it.
-          Wi-Fi can be configured with sudo nmtui or nmcli after SSH login.
-          The whyred-health command reports available thermal and power data.
-
-          Display and touchscreen drivers are disabled. There is no GUI.
-          Qualcomm QMI/RMNET kernel code, NetworkManager WWAN and ModemManager
-          userspace are included for experiments. LTE data service is not
-          verified; CONFIG_WWAN is disabled in the audited kernel config, so
-          do not assume the internal modem can provide internet.
-
-          Flashing (only after checking the device is in fastboot mode):
-            fastboot flash boot boot.img
-            fastboot flash userdata xiaomi-whyred.img
-            fastboot reboot
-
-          WARNING: flashing userdata overwrites existing user data.
-          Do not flash or erase persist, modemst1, modemst2, fsg, modem,
-          EFS/calibration, bootloader, or other radio/provisioning partitions.
-          Back up important data before flashing.
-          EOF
-
-          (
-            cd "$OUT_DIR"
-            sha256sum boot.img xiaomi-whyred.img > SHA256SUMS
-            sha256sum -c SHA256SUMS
-          )
-          pmb shutdown
-
-      - name: Upload complete headless firmware
-        uses: actions/upload-artifact@v4
-        with:
-          name: whyred-headless-firmware-${{ inputs.kernel_sha }}
-          path: out/whyred-headless-firmware/
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 14
- BUILD-MANIFEST.txt
-          awk 'length($1) == 64 && $1 ~ /^[0-9a-f]+$/ { print }' BUILD-MANIFEST.txt > SHA256SUMS
-          test -s SHA256SUMS
-          sha256sum -c SHA256SUMS
-          test -s modules/lib/modules/7.0.14-sdm660/modules.order
-          test -s modules/lib/modules/7.0.14-sdm660/modules.dep
-
-      - name: Clone source using SHA-256 Git object format
-        shell: bash
-        run: |
-          set -euo pipefail
-          git init --object-format=sha256
-          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
-          git fetch --depth=1 origin "$GITHUB_SHA"
-          git checkout --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-
-      - name: Install pmbootstrap host dependencies
-        shell: bash
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y binfmt-support btrfs-progs cpio cryptsetup curl device-tree-compiler dosfstools e2fsprogs f2fs-tools git kmod kpartx lz4 openssl parted procps python3 qemu-user-static tar util-linux zstd
-          sudo apt-get clean
-
-      - name: Install pinned Nura pmbootstrap
-        shell: bash
-        run: |
-          set -euo pipefail
-          git clone --depth=1 https://gitlab.nura.eco/nura/pmbootstrap.git "$RUNNER_TEMP/pmbootstrap"
-          mkdir -p "$HOME/.local/bin"
-          ln -s "$RUNNER_TEMP/pmbootstrap/pmbootstrap.py" "$HOME/.local/bin/pmbootstrap"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          version="$("$HOME/.local/bin/pmbootstrap" --version)"
-          [[ "$version" == "2.1.0" ]] || {
-            echo "::error::Expected Nura pmbootstrap 2.1.0, got $version"
-            exit 1
-          }
-
-      - name: Configure SSH key and pmbootstrap
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$HOME/.ssh" "$(dirname "$PMB_CONFIG")"
-          chmod 700 "$HOME/.ssh"
-          curl -fsSL https://github.com/Wiladulh.keys -o "$HOME/.ssh/id_github.pub"
-          if ! grep -qE '^(ssh-ed25519|ssh-rsa|ecdsa-sha2-)' "$HOME/.ssh/id_github.pub"; then
-            echo "::error::No SSH public key is registered for GitHub account Wiladulh. Add a public key to that account before building the headless rootfs. Never upload a private key."
-            exit 1
-          fi
-          chmod 644 "$HOME/.ssh/id_github.pub"
-          cat > "$PMB_CONFIG" <<'EOF'
-          [pmbootstrap]
-          device = xiaomi-whyred
-          user = giebux
-          ui = console
-          service_manager = systemd
-          timezone = Asia/Jakarta
-          locale = en_US.UTF-8
-          hostname = whyred-headless
-          ssh_keys = True
-          ssh_key_glob = ~/.ssh/id_github.pub
-          is_default_channel = True
-          build_pkgs_on_install = False
-          EOF
-          pmbootstrap -c "$PMB_CONFIG" -w "$PMB_WORK" -j 2 -y init --shallow-initial-clone
-          pmb_config() {
-            pmbootstrap -c "$PMB_CONFIG" -w "$PMB_WORK" -j 2 config "$1"
-          }
-          [[ "$(pmb_config device)" == "xiaomi-whyred" ]]
-          [[ "$(pmb_config ui)" == "console" ]]
-          [[ "$(pmb_config service_manager)" == "systemd" ]]
-          [[ "$(pmb_config user)" == "giebux" ]]
-          [[ "$(pmb_config ssh_keys)" == "True" ]]
-
-      - name: Patch Whyred device profile and add headless package
-        shell: bash
-        run: |
-          set -euo pipefail
-          pmb() {
-            pmbootstrap -c "$PMB_CONFIG" -w "$PMB_WORK" -j 2 "$@"
-          }
-          APORTS="$(pmb config aports)"
-          test -d "$APORTS"
-          DEVICEINFO="$(find "$APORTS/device" -type f -path '*/device-xiaomi-whyred/deviceinfo' -print -quit)"
-          test -n "$DEVICEINFO"
-          DEVICE_DIR="$(dirname "$DEVICEINFO")"
-          python3 scripts/build/patch-deviceinfo.py "$DEVICE_DIR"
-          pmb deviceinfo_parse xiaomi-whyred
-
-          PROFILE="$APORTS/device/testing/whyred-headless"
-          mkdir -p "$PROFILE"
-          cp -a profile/whyred-headless/. "$PROFILE/"
-          install -Dm644 "$RUNNER_TEMP/kernel-artifact/qcom_smbx.ko.zst" "$PROFILE/qcom_smbx.ko.zst"
-          pmb checksum whyred-headless
-          pmb apkbuild_parse whyred-headless
-          pmb build --arch=aarch64 whyred-headless
-
-      - name: Build console-only rootfs with SSH access
-        shell: bash
-        run: |
-          set -euo pipefail
-          pmb() {
-            pmbootstrap -c "$PMB_CONFIG" -w "$PMB_WORK" -j 2 "$@"
-          }
-          password="$(openssl rand -hex 24)"
-          echo "::add-mask::$password"
-          pmb -y install --add whyred-headless --password "$password" --sparse
-          unset password
-
-      - name: Verify rootfs and assemble custom boot image
-        shell: bash
-        run: |
-          set -euo pipefail
-          pmb() {
-            pmbootstrap -c "$PMB_CONFIG" -w "$PMB_WORK" -j 2 "$@"
-          }
-          ROOTFS_DIR="$PMB_WORK/chroot_rootfs_xiaomi-whyred"
-          test -d "$ROOTFS_DIR"
-          scripts/verify/verify-headless-rootfs.sh "$ROOTFS_DIR"
-
-          rm -rf "$EXPORT_DIR" "$OUT_DIR"
-          mkdir -p "$EXPORT_DIR" "$OUT_DIR/kernel"
-          pmb export "$EXPORT_DIR"
-
-          BOOT_TEMPLATE="$EXPORT_DIR/boot.img"
-          ROOTFS_IMAGE="$EXPORT_DIR/xiaomi-whyred.img"
-          test -s "$BOOT_TEMPLATE"
-          test -s "$ROOTFS_IMAGE"
-
-          cp -a "$RUNNER_TEMP/kernel-artifact/." "$OUT_DIR/kernel/"
-          python3 scripts/build/pack-boot-img.py \
-            --template "$BOOT_TEMPLATE" \
-            --image "$RUNNER_TEMP/kernel-artifact/Image" \
-            --dtb "$RUNNER_TEMP/kernel-artifact/sdm636-xiaomi-whyred.dtb" \
-            --output "$OUT_DIR/boot.img" \
-            --keep-ramdisk
-          python3 scripts/verify/verify-boot-img.py \
-            "$OUT_DIR/boot.img" \
-            --expect-version 7.0.14-sdm660 \
-            --expect-voltage 4082304 \
-            --headless
-
-          cp "$ROOTFS_IMAGE" "$OUT_DIR/xiaomi-whyred.img"
-          cat > "$OUT_DIR/README-HEADLESS.txt" <<'EOF'
-          Xiaomi Redmi Note 5 Pro (whyred) — headless postmarketOS firmware
-
-          Contents:
-            boot.img             Custom 7.0.14-sdm660 kernel + headless initramfs
-            xiaomi-whyred.img    Root filesystem image for the userdata partition
-            kernel/              Kernel build manifest, config, DTB and module
-
-          Headless access:
-            User: giebux
-            SSH authentication: public key registered on GitHub account Wiladulh
-            USB NCM device address: 172.16.42.1/16
-            Configure the host USB network interface as 172.16.42.2/16, then:
-              ssh giebux@172.16.42.1
-
-          The giebux account has passwordless sudo for headless recovery.
-          The SSH private key is therefore root-equivalent; protect it.
-          Wi-Fi can be configured with sudo nmtui or nmcli after SSH login.
-          The whyred-health command reports available thermal and power data.
-
-          Display and touchscreen drivers are disabled. There is no GUI.
-          Qualcomm QMI/RMNET kernel code, NetworkManager WWAN and ModemManager
-          userspace are included for experiments. LTE data service is not
-          verified; CONFIG_WWAN is disabled in the audited kernel config, so
-          do not assume the internal modem can provide internet.
 
           Flashing (only after checking the device is in fastboot mode):
             fastboot flash boot boot.img
