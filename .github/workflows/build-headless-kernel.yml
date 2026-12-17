@@ -40,11 +40,12 @@ jobs:
         with:
           name: whyred-build-inputs
           path: |
-            ~/.cache/whyred/linux-v7.0.14-sdm660.tar.gz
+            ~/.cache/whyred/linux-source
             ~/.cache/whyred/LLVM-23.1.6-Linux-X64.tar.zst
             ~/.cache/whyred/LLVM-23.1.6-Linux-X64.tar.zst.jsonl
-          key: whyred-build-inputs-${{ runner.os }}-llvm-23.1.6-pahole-1.25-v7.0.14-sdm660-${{ hashFiles('config/kernel/config-7.0.14-sdm660-headless') }}
+          key: whyred-build-inputs-${{ runner.os }}-llvm-23.1.6-pahole-1.25-v7.0.14-sdm660-52437615171ebb82-${{ hashFiles('config/kernel/config-7.0.14-sdm660-headless') }}
           restore-keys: |
+            whyred-build-inputs-${{ runner.os }}-llvm-23.1.6-pahole-1.25-v7.0.14-sdm660-52437615171ebb82-
             whyred-build-inputs-${{ runner.os }}-llvm-23.1.6-pahole-1.25-v7.0.14-sdm660-
 
       - name: Install build dependencies
@@ -95,16 +96,30 @@ jobs:
           pahole --version
           echo /opt/llvm-23.1.6/bin >> "$GITHUB_PATH"
 
-      - name: Download and verify kernel source
+      - name: Clone and verify pinned kernel source commit
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$HOME/.cache/whyred"
-          archive="$HOME/.cache/whyred/linux-v7.0.14-sdm660.tar.gz"
-          if [[ ! -s "$archive" ]]; then
-            curl -fL --retry 5 --retry-all-errors --retry-delay 3 https://codeload.github.com/sdm660-mainline/linux/tar.gz/refs/tags/v7.0.14-sdm660 -o "$archive"
+          source_dir="$HOME/.cache/whyred/linux-source"
+          expected_commit=52437615171ebb82a6a01a99544bd095dcc18f12
+          mkdir -p "$(dirname "$source_dir")"
+          if [[ -d "$source_dir/.git" ]]; then
+            git -C "$source_dir" reset --hard
+            git -C "$source_dir" clean -fdx
+            git -C "$source_dir" fetch --depth=1 origin refs/tags/v7.0.14-sdm660:refs/tags/v7.0.14-sdm660
+            git -C "$source_dir" checkout --detach "$expected_commit"
+          else
+            rm -rf "$source_dir"
+            git clone --depth=1 --branch v7.0.14-sdm660 https://github.com/sdm660-mainline/linux.git "$source_dir"
           fi
-          printf '%s  %s\n'             83f7e717b8adc9049e828a27629e7347be2fa0aef6c8404608059410cebaafa0c2659317b615634fbd5d83f9a245bcf1a64e5d2cd0d8e3ec8aeaa3dcf0e51298             "$archive" | sha512sum --check
+          actual_commit="$(git -C "$source_dir" rev-parse HEAD)"
+          [[ "$actual_commit" == "$expected_commit" ]] || {
+            echo "::error::Kernel source commit mismatch: expected $expected_commit, got $actual_commit"
+            exit 1
+          }
+          git -C "$source_dir" reset --hard "$expected_commit"
+          git -C "$source_dir" clean -fdx
+          echo "SOURCE_DIR=$source_dir" >> "$GITHUB_ENV"
 
       - name: Build and verify headless kernel
         shell: bash
@@ -113,8 +128,7 @@ jobs:
           LLVM_BIN: /opt/llvm-23.1.6/bin
         run: |
           set -euo pipefail
-          archive="$HOME/.cache/whyred/linux-v7.0.14-sdm660.tar.gz"
-          KERNEL_TARBALL="$archive" ARTIFACT_DIR="$ARTIFACT_DIR"             bash scripts/build/build-headless-kernel.sh
+          SOURCE_DIR="$SOURCE_DIR" WORK_DIR="$RUNNER_TEMP/whyred-kernel-build" ARTIFACT_DIR="$ARTIFACT_DIR" bash scripts/build/build-headless-kernel.sh
 
       - name: Upload verified kernel artifacts
         uses: actions/upload-artifact@v4
