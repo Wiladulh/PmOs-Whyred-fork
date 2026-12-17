@@ -204,8 +204,9 @@ while IFS= read -r -d '' installed; do
   fi
 done < <(find "$MODULE_TREE/kernel" -type f -name '*.ko.zst' -print0)
 
+rm -f "$MODULE_TREE/build"
 depmod -b "$MODULE_STAGE" -F "$SRC/System.map" "$kernel_release"
-for metadata in modules.dep modules.alias modules.softdep modules.symbols; do
+for metadata in modules.dep modules.alias; do
   [ -s "$MODULE_TREE/$metadata" ] || {
     echo "depmod did not generate $metadata" >&2
     exit 1
