@@ -38,7 +38,7 @@ make -C "$SRC" ARCH=arm64 LLVM=1 olddefconfig
 python3 "$ROOT/scripts/verify/verify-headless-config.py" "$SRC/.config"
 
 kernel_version="$(make -s -C "$SRC" ARCH=arm64 LLVM=1 kernelversion)"
-kernel_release="$(make -s -C "$SRC" ARCH=arm64 LLVM=1 kernelrelease)"
+kernel_release="$(make -s -C "$SRC" ARCH=arm64 LLVM=1 kernelrelease LOCALVERSION=-)"
 [ "$kernel_version" = "7.0.14" ] && [ "$kernel_release" = "7.0.14-sdm660" ] || {
   echo "Unexpected kernel version/release: $kernel_version / $kernel_release" >&2
   exit 1
