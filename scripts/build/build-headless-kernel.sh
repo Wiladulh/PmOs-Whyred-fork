@@ -90,7 +90,7 @@ result = subprocess.run(
     text=True,
 )
 match = re.search(
-    r"\.gnu\.linkonce\.this_module\s+\\S+\s+\\S+\s+\\S+\s+([0-9a-fA-F]+)",
+    r"\.gnu\.linkonce\.this_module\s+\S+\s+\S+\s+\S+\s+([0-9a-fA-F]+)",
     result.stdout,
 )
 if not match:
