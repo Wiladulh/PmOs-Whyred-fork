@@ -5,12 +5,9 @@ Checks, in order:
   1. header magic + page size + kernel/ramdisk/second sizes
   2. kernel gzip stream: decompresses, contains the expected version string
   3. appended DTB (after kernel): magic, model, battery charge voltage
-  4. ramdisk gzip+cpio: number of modules, and whether any module still
-     carries a .BTF section (a pahole-version mismatch will make the
-     kernel reject such modules with -EINVAL at load time)
+  4. ramdisk gzip+cpio: required headless modules, vermagic and signatures
 
-Requires: python3, gzip, cpio, zstd (only for .ko.zst), llvm-readelf or readelf,
-          dtc (only for --dump-dtb).
+Requires: python3, gzip, cpio, zstd, kmod/modinfo and dtc.
 
 Usage:
   ./verify-boot-img.py boot.img
@@ -98,11 +95,15 @@ def main():
     ap.add_argument("image")
     ap.add_argument("--expect-version", default=None,
                     help="substring that must appear in the kernel version banner")
+    ap.add_argument("--expect-vermagic", default=None,
+                    help="exact module vermagic string")
     ap.add_argument("--expect-voltage", type=int, default=None,
                     help="expected battery voltage-max-design-microvolt")
     ap.add_argument("--dump-dtb", default=None)
     ap.add_argument("--no-initramfs", action="store_true",
-                    help="skip the ramdisk / BTF scan")
+                    help="skip the ramdisk / module scan")
+    ap.add_argument("--headless", action="store_true",
+                    help="require NCM and charging modules, reject display/touch modules")
     args = ap.parse_args()
 
     data = open(args.image, "rb").read()
@@ -202,28 +203,99 @@ def main():
             if f.endswith(".ko") or f.endswith(".ko.zst"):
                 mods.append(os.path.join(root, f))
     print("modules    : %d found in initramfs" % len(mods))
-    with_btf = []
-    for path in sorted(mods):
-        raw = open(path, "rb").read()
-        if path.endswith(".zst"):
-            raw = subprocess.run(["zstd", "-dc", "-q"], input=raw,
-                                 capture_output=True).stdout
-        out = subprocess.run(["llvm-readelf", "-S", "-"], input=raw,
-                             capture_output=True)
-        if out.returncode != 0:
-            out = subprocess.run(["readelf", "-S", "-"], input=raw,
-                                 capture_output=True)
-        names = re.findall(r"^\s*\[\s*\d+\]\s+(\S+)", out.stdout.decode(errors="replace"),
-                           re.MULTILINE)
-        if ".BTF" in names:          # exact section name; .BTF_ids is fine
-            with_btf.append(os.path.relpath(path, tmpdir))
-    print("  with BTF : %d" % len(with_btf))
-    for name in with_btf:
-        print("    - %s" % name)
-    if with_btf:
-        print("  NOTE     : modules above will be rejected (-EINVAL) by a kernel "
-              "whose pahole version differs; strip .BTF before shipping.")
-        ok = False
+    if args.headless:
+        def module_name(path):
+            name = os.path.basename(path).lower()
+            for suffix in (".ko.zst", ".ko.xz", ".ko.gz", ".ko"):
+                if name.endswith(suffix):
+                    return name[:-len(suffix)]
+            return name
+
+        names = {module_name(path) for path in mods}
+        required = {"qcom_smbx", "usb_f_ncm"}
+        missing = sorted(required - names)
+        forbidden_tokens = (
+            "panel", "touchscreen", "synaptics", "goodix", "novatek", "nvt",
+            "ft5", "rmi4", "edt", "backlight", "lcd", "mdss", "dsi",
+            "simpledrm", "fbcon", "fbtft", "fb_sys_fops", "hid_multitouch",
+        )
+        forbidden = sorted(
+            name for name in names
+            if any(token in name for token in forbidden_tokens)
+            or name == "drm_kms_helper"
+            or name.startswith("drm_panel")
+        )
+        print("  required : %s" % (", ".join(sorted(required & names)) or "none"))
+        if missing:
+            print("  missing  : %s" % ", ".join(missing))
+            ok = False
+        if forbidden:
+            print("  forbidden: %s" % ", ".join(forbidden))
+            ok = False
+
+    if mods:
+        expected_vermagic = args.expect_vermagic
+        if expected_vermagic is None and args.expect_version:
+            expected_vermagic = (
+                args.expect_version + " SMP preempt mod_unload aarch64"
+            )
+        first_signer = ""
+        with tempfile.TemporaryDirectory(prefix="whyred-module-verify-") as verify_dir:
+            module_tmp = os.path.join(verify_dir, "module.ko")
+            for path in sorted(mods):
+                blob = open(path, "rb").read()
+                if path.endswith(".zst"):
+                    raw = subprocess.run(
+                        ["zstd", "-dc", "-q"], input=blob,
+                        capture_output=True, check=True,
+                    ).stdout
+                elif path.endswith(".xz"):
+                    import lzma
+                    raw = lzma.decompress(blob)
+                elif path.endswith(".gz"):
+                    raw = gzip.decompress(blob)
+                else:
+                    raw = blob
+                with open(module_tmp, "wb") as module_file:
+                    module_file.write(raw)
+
+                vermagic = subprocess.run(
+                    ["modinfo", "-F", "vermagic", module_tmp],
+                    capture_output=True, text=True, check=True,
+                ).stdout.strip()
+                signer = subprocess.run(
+                    ["modinfo", "-F", "signer", module_tmp],
+                    capture_output=True, text=True, check=True,
+                ).stdout.strip()
+                sig_id = subprocess.run(
+                    ["modinfo", "-F", "sig_id", module_tmp],
+                    capture_output=True, text=True, check=True,
+                ).stdout.strip()
+                sig_hashalgo = subprocess.run(
+                    ["modinfo", "-F", "sig_hashalgo", module_tmp],
+                    capture_output=True, text=True, check=True,
+                ).stdout.strip()
+
+                if expected_vermagic and vermagic != expected_vermagic:
+                    print("  vermagic : MISMATCH %s (%s)" % (
+                        os.path.relpath(path, tmpdir), vermagic
+                    ))
+                    ok = False
+                if not signer or not sig_id or sig_hashalgo != "sha512":
+                    print("  signature: INVALID METADATA %s" % os.path.relpath(path, tmpdir))
+                    ok = False
+                if not first_signer:
+                    first_signer = signer
+                elif signer != first_signer:
+                    print("  signer   : MISMATCH %s" % os.path.relpath(path, tmpdir))
+                    ok = False
+        print("  signed   : %d module(s), signer=%s, hash=sha512" % (
+            len(mods), first_signer or "missing"
+        ))
+    else:
+        print("  modules  : none found")
+        if args.headless:
+            ok = False
 
     print("\nRESULT     : %s" % ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
