@@ -1,0 +1,63 @@
+# Local postmarketOS profile for Xiaomi Redmi Note 5 Pro (whyred).
+# Provides a console-only, network-recoverable headless system.
+pkgname=whyred-headless
+pkgver=1.0
+pkgrel=0
+pkgdesc="Headless system profile for Xiaomi Redmi Note 5 Pro"
+url="https://github.com/Wiladulh/PmOs-Whyred-fork"
+arch="noarch"
+license="MIT"
+options="!check"
+depends="
+	device-xiaomi-whyred
+	alsa-utils
+	alsa-utils-systemd
+	bluez
+	bluez-systemd
+	dosfstools
+	e2fsprogs
+	ethtool
+	f2fs-tools
+	i2c-tools
+	iproute2
+	lm_sensors
+	networkmanager
+	networkmanager-cli
+	networkmanager-systemd
+	networkmanager-wifi
+	openssh-server-pam
+	openssh-server-pam-systemd
+	systemd-networkd
+	usbutils
+	util-linux
+	wpa_supplicant
+	wpa_supplicant-systemd
+	"
+source="
+	10-whyred-usb-unmanaged.conf
+	10-whyred-usb0.network
+	10-whyred-sshd.conf
+	whyred-health
+	"
+
+package() {
+	local sd="$pkgdir"/usr/lib/systemd/system
+
+	install -Dm644 "$srcdir"/10-whyred-usb-unmanaged.conf \
+		"$pkgdir"/etc/NetworkManager/conf.d/10-whyred-usb-unmanaged.conf
+	install -Dm644 "$srcdir"/10-whyred-usb0.network \
+		"$pkgdir"/etc/systemd/network/10-whyred-usb0.network
+	install -Dm644 "$srcdir"/10-whyred-sshd.conf \
+		"$pkgdir"/etc/ssh/sshd_config.d/10-whyred-headless.conf
+	install -Dm755 "$srcdir"/whyred-health \
+		"$pkgdir"/usr/local/bin/whyred-health
+
+	mkdir -p "$sd"/multi-user.target.wants
+	ln -s ../NetworkManager.service "$sd"/multi-user.target.wants/NetworkManager.service
+	ln -s ../bluetooth.service "$sd"/multi-user.target.wants/bluetooth.service
+	ln -s ../sshd.service "$sd"/multi-user.target.wants/sshd.service
+	ln -s ../sshdgenkeys.service "$sd"/multi-user.target.wants/sshdgenkeys.service
+	ln -s ../systemd-networkd.service "$sd"/multi-user.target.wants/systemd-networkd.service
+}
+
+sha512sums=""
