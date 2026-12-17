@@ -42,7 +42,7 @@ display_prefixes = (
 enabled_display = {
     key: value for key, value in values.items()
     if (key in display_exact or key.startswith(display_prefixes))
-    and key != "DRM_PANEL_ORIENTATION_QUIRKS"
+    and key not in {"DRM_PANEL_ORIENTATION_QUIRKS", "DRM_PANEL_BRIDGE"}
     and value not in ("n", "")
 }
 if enabled_display:
