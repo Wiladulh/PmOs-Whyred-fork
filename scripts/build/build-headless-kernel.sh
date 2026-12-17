@@ -28,12 +28,13 @@ make -C "$SRC" ARCH=arm64 LLVM=1 olddefconfig
 python3 "$ROOT/scripts/verify/verify-headless-config.py" "$SRC/.config"
 
 kernel_version="$(make -s -C "$SRC" ARCH=arm64 LLVM=1 kernelversion)"
-[ "$kernel_version" = "7.0.14-sdm660" ] || {
-  echo "Unexpected kernel version: $kernel_version" >&2
+kernel_release="$(make -s -C "$SRC" ARCH=arm64 LLVM=1 kernelrelease)"
+[ "$kernel_version" = "7.0.14" ] && [ "$kernel_release" = "7.0.14-sdm660" ] || {
+  echo "Unexpected kernel version/release: $kernel_version / $kernel_release" >&2
   exit 1
 }
 
-make -j"$(nproc)" -C "$SRC" ARCH=arm64 LLVM=1 Image qcom/sdm636-xiaomi-whyred.dtb
+make -j"$(nproc)" -C "$SRC" ARCH=arm64 LLVM=1 Image System.map qcom/sdm636-xiaomi-whyred.dtb
 make -C "$SRC" ARCH=arm64 LLVM=1 modules_prepare
 make -j"$(nproc)" -C "$SRC" ARCH=arm64 LLVM=1 drivers/power/supply/qcom_smbx.ko
 
@@ -117,6 +118,7 @@ cp "$SRC/System.map" "$ARTIFACT_DIR/System.map"
 
 {
   printf 'kernel_version=%s\n' "$kernel_version"
+  printf 'kernel_release=%s\n' "$kernel_release"
   printf 'clang=%s\n' "$(clang --version | sed -n '1p')"
   printf 'lld=%s\n' "$(ld.lld --version | sed -n '1p')"
   printf 'pahole=%s\n' "$(pahole --version)"
