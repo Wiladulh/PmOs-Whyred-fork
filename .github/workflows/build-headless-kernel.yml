@@ -26,6 +26,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          ref: feature/headless-firmware
 
       - name: Restore verified kernel source archive
         uses: Wiladulh/github-actions-library/actions/universal@v1
