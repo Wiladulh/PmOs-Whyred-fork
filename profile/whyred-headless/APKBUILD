@@ -37,7 +37,6 @@ depends="
 	soc-qcom-pulseaudio
 	soc-qcom-pulseaudio-systemd
 	qcom-diag
-	qcom-diag-systemd
 	rmtfs
 	rmtfs-systemd
 	tqftpserv
