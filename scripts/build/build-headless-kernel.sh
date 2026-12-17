@@ -60,7 +60,7 @@ result = subprocess.run(
     text=True,
 )
 match = re.search(
-    r"voltage-max-design-microvolt\\s*=\\s*<([^>]+)>",
+    r"voltage-max-design-microvolt\s*=\s*<([^>]+)>",
     result.stdout,
 )
 if not match:
@@ -90,7 +90,7 @@ result = subprocess.run(
     text=True,
 )
 match = re.search(
-    r"\\.gnu\\.linkonce\\.this_module\\s+\\S+\\s+\\S+\\s+\\S+\\s+([0-9a-fA-F]+)",
+    r"\.gnu\.linkonce\.this_module\s+\\S+\s+\\S+\s+\\S+\s+([0-9a-fA-F]+)",
     result.stdout,
 )
 if not match:
@@ -102,7 +102,7 @@ print(f"qcom_smbx this_module size: 0x{size:x}")
 PY
 
 llvm-objcopy --remove-section=.BTF "$MODULE"
-if llvm-readelf -S "$MODULE" | grep -Eq '[[:space:]]\\.BTF([[:space:]]|$)'; then
+if llvm-readelf -S "$MODULE" | grep -Eq '[[:space:]]\.BTF([[:space:]]|$)'; then
   echo "BTF section remains in qcom_smbx.ko" >&2
   exit 1
 fi
