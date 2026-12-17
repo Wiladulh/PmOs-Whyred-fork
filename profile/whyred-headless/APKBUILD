@@ -81,7 +81,6 @@ package() {
 post_install() {
 	visudo -cf /etc/sudoers.d/90-whyred-headless
 	/usr/libexec/whyred-headless/strip-btf-modules
-	depmod -a 7.0.14-sdm660
 }
 
 sha512sums="
