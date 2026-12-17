@@ -1,4 +1,4 @@
-# Required before the root filesystem is mounted or network recovery starts.
+# Load required hardware drivers before network recovery services start.
 qcom_smbx
 usb_f_ncm
 ath10k_snoc
