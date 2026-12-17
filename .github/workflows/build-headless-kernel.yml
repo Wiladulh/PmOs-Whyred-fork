@@ -45,6 +45,7 @@ jobs:
           curl -fL --retry 3 https://apt.llvm.org/llvm.sh -o /tmp/llvm.sh
           chmod +x /tmp/llvm.sh
           sudo /tmp/llvm.sh 23
+          export PATH="/usr/lib/llvm-23/bin:$PATH"
           echo /usr/lib/llvm-23/bin >> "$GITHUB_PATH"
           clang --version
           ld.lld --version
@@ -64,7 +65,6 @@ jobs:
       - name: Build and verify headless kernel
         shell: bash
         env:
-          KERNEL_TARBALL: ${{ runner.temp }}/../.cache/whyred/linux-v7.0.14-sdm660.tar.gz
           ARTIFACT_DIR: ${{ github.workspace }}/out/headless-kernel
         run: |
           set -euo pipefail
