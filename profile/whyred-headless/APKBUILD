@@ -14,6 +14,7 @@ depends="
 	alsa-utils-systemd
 	bluez
 	bluez-systemd
+	binutils
 	dosfstools
 	e2fsprogs
 	ethtool
@@ -29,6 +30,7 @@ depends="
 	openssh-server-pam-systemd
 	systemd-networkd
 	usbutils
+	zstd
 	util-linux
 	wpa_supplicant
 	wpa_supplicant-systemd
@@ -38,6 +40,7 @@ source="
 	10-whyred-usb0.network
 	10-whyred-sshd.conf
 	whyred-health
+	strip-btf-modules
 	"
 
 package() {
@@ -58,6 +61,10 @@ package() {
 	ln -s ../sshd.service "$sd"/multi-user.target.wants/sshd.service
 	ln -s ../sshdgenkeys.service "$sd"/multi-user.target.wants/sshdgenkeys.service
 	ln -s ../systemd-networkd.service "$sd"/multi-user.target.wants/systemd-networkd.service
+}
+
+post_install() {
+	/usr/libexec/whyred-headless/strip-btf-modules
 }
 
 sha512sums=""
