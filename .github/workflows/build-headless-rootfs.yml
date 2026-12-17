@@ -277,15 +277,24 @@ jobs:
           LTE data service is experimental and has not been verified end-to-end.
           CONFIG_USB_NET_QMI_WWAN is for USB modems, not proof of internal LTE.
 
-          Flashing (only after checking the device is in fastboot mode):
+          Flash only with the bootloader unlocked and the device in fastboot mode.
+          First check the device-specific values; this procedure assumes an A-only
+          layout (current-slot is empty):
+            fastboot getvar unlocked
+            fastboot getvar current-slot
+            fastboot getvar anti
+
+          After backing up userdata, the documented whyred sequence is:
             fastboot flash boot boot.img
             fastboot flash userdata xiaomi-whyred.img
+            fastboot erase system
             fastboot reboot
 
-          WARNING: flashing userdata overwrites existing user data.
-          Do not flash or erase persist, modemst1, modemst2, fsg, modem,
-          EFS/calibration, bootloader, or other radio/provisioning partitions.
-          Back up important data before flashing.
+          WARNING: flashing userdata irreversibly replaces existing user data.
+          Do not flash vbmeta or antirbpass. Do not erase or flash persist,
+          modemst1, modemst2, fsg, modem, EFS/calibration, bootloader, or other
+          radio/provisioning partitions. If the device partition layout differs,
+          stop and re-check the device-specific installation documentation.
           EOF
 
           (
