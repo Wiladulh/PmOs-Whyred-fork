@@ -293,10 +293,11 @@ jobs:
             fastboot getvar unlocked
             fastboot getvar current-slot
             fastboot getvar anti
+            fastboot getvar max-download-size
 
           After backing up userdata, the documented whyred sequence is:
             fastboot flash boot boot.img
-            fastboot flash userdata xiaomi-whyred.img
+            fastboot -S 512M flash userdata xiaomi-whyred.img
             fastboot erase system
             fastboot reboot
 
