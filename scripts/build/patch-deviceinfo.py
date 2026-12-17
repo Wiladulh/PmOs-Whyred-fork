@@ -43,6 +43,7 @@ def patch_deviceinfo(path: Path) -> None:
     if DEVICEINFO_MARKER in text:
         text = text.split(DEVICEINFO_MARKER, 1)[0].rstrip() + "\n"
     text = re.sub(r"^deviceinfo_modules_initfs=.*\n?", "", text, flags=re.MULTILINE)
+    text = re.sub(r"^deviceinfo_dev_touchscreen=.*\n?", "", text, flags=re.MULTILINE)
     for key, value in (
         ("deviceinfo_no_framebuffer", "true"),
         ("deviceinfo_drm", "false"),
