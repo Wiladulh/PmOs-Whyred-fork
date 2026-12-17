@@ -218,12 +218,14 @@ jobs:
           MODULE_RELEASE="7.0.14-sdm660"
           ARTIFACT_MODULE_TREE="$RUNNER_TEMP/kernel-artifact/modules/lib/modules/$MODULE_RELEASE"
           ROOTFS_MODULE_TREE="$ROOTFS_DIR/lib/modules/$MODULE_RELEASE"
+          MODULE_SIGNER="$(awk -F= '$1 == "module_signer" { print $2 }' "$RUNNER_TEMP/kernel-artifact/BUILD-MANIFEST.txt")"
+          test -n "$MODULE_SIGNER"
           test -d "$ROOTFS_DIR"
           test -s "$ARTIFACT_MODULE_TREE/modules.order"
           rm -rf "$ROOTFS_MODULE_TREE"
           mkdir -p "$ROOTFS_DIR/lib/modules"
           cp -a "$ARTIFACT_MODULE_TREE" "$ROOTFS_DIR/lib/modules/"
-          scripts/verify/verify-headless-rootfs.sh "$ROOTFS_DIR"
+          scripts/verify/verify-headless-rootfs.sh "$ROOTFS_DIR" "$MODULE_SIGNER"
 
           rm -rf "$EXPORT_DIR" "$OUT_DIR"
           mkdir -p "$EXPORT_DIR" "$OUT_DIR/kernel"
@@ -248,6 +250,7 @@ jobs:
             "$OUT_DIR/boot.img" \
             --expect-version 7.0.14-sdm660 \
             --expect-voltage 4082304 \
+            --expect-signer "$MODULE_SIGNER" \
             --headless
 
           cp "$ROOTFS_IMAGE" "$OUT_DIR/xiaomi-whyred.img"
