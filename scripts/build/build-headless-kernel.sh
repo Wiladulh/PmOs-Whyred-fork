@@ -23,10 +23,10 @@ cleanup_source() {
   fi
 }
 trap cleanup_source EXIT
-rm -rf "$SRC/.git"
 
 LLVM_BIN="\${LLVM_BIN:-/opt/llvm-23.1.6/bin}"
 export PATH="$LLVM_BIN:$PATH"
+export LOCALVERSION=""
 clang --version | grep -F '23.1.6' >/dev/null
 ld.lld --version | grep -F '23.1.6' >/dev/null
 pahole --version | grep -F '1.25' >/dev/null
