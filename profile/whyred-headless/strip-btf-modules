@@ -10,33 +10,53 @@ root=/lib/modules/7.0.14-sdm660
 command -v zstd >/dev/null 2>&1 || { echo "zstd is required" >&2; exit 1; }
 command -v objcopy >/dev/null 2>&1 || { echo "binutils objcopy is required" >&2; exit 1; }
 command -v readelf >/dev/null 2>&1 || { echo "binutils readelf is required" >&2; exit 1; }
+command -v depmod >/dev/null 2>&1 || { echo "kmod depmod is required" >&2; exit 1; }
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
 total=0
 stripped=0
-for module in $(find "$root" -type f -name '*.ko.zst' | sort); do
+removed=0
+for module in $(find "$root" -type f \( -name '*.ko.zst' -o -name '*.ko' \) | sort); do
 	total=$((total + 1))
-	zstd -q -d -c "$module" > "$tmp/module.ko"
+	base=$(basename "$module" | tr '[:upper:]' '[:lower:]')
+	case "$base" in
+		*panel*|*touchscreen*|*synaptics*|*goodix*|*novatek*|*nvt*|*ft5*|*rmi4*|*edt*|*backlight*|*lcd*|*drm*|*mdss*|*dsi*|*simpledrm*|*fb*|*hid_multitouch*)
+			rm -f "$module"
+			removed=$((removed + 1))
+			continue
+			;;
+	esac
+
+	case "$module" in
+		*.ko.zst) zstd -q -d -c "$module" > "$tmp/module.ko" ;;
+		*.ko) cp "$module" "$tmp/module.ko" ;;
+	esac
 	names=$(readelf -S "$tmp/module.ko" 2>/dev/null | sed -n 's/^ *\[ *[0-9]*\] *\([^ ]*\) .*/\1/p')
 	case " $names " in
 		*" .BTF "*)
 			objcopy --remove-section=.BTF "$tmp/module.ko"
-			zstd -q -f -19 -o "$module" "$tmp/module.ko"
+			case "$module" in
+				*.ko.zst) zstd -q -f -19 -o "$module" "$tmp/module.ko" ;;
+				*.ko) cp "$tmp/module.ko" "$module" ;;
+			esac
 			stripped=$((stripped + 1))
 			;;
 	esac
 done
 
 [ "$total" -gt 0 ] || {
-	echo "no compressed kernel modules found under $root" >&2
+	echo "no kernel modules found under $root" >&2
 	exit 1
 }
 
 remaining=0
-for module in $(find "$root" -type f -name '*.ko.zst' | sort); do
-	zstd -q -d -c "$module" > "$tmp/module.ko"
+for module in $(find "$root" -type f \( -name '*.ko.zst' -o -name '*.ko' \) | sort); do
+	case "$module" in
+		*.ko.zst) zstd -q -d -c "$module" > "$tmp/module.ko" ;;
+		*.ko) cp "$module" "$tmp/module.ko" ;;
+	esac
 	names=$(readelf -S "$tmp/module.ko" 2>/dev/null | sed -n 's/^ *\[ *[0-9]*\] *\([^ ]*\) .*/\1/p')
 	case " $names " in
 		*" .BTF "*) echo "BTF remains in $module" >&2; remaining=1 ;;
@@ -44,4 +64,5 @@ for module in $(find "$root" -type f -name '*.ko.zst' | sort); do
 done
 
 [ "$remaining" -eq 0 ] || exit 1
-printf 'BTF check passed: modules=%s stripped=%s\n' "$total" "$stripped"
+depmod -a 7.0.14-sdm660
+printf 'Headless module check passed: modules=%s stripped=%s display_touch_removed=%s\n' "$total" "$stripped" "$removed"
