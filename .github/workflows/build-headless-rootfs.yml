@@ -279,6 +279,8 @@ jobs:
           exact commits and kernel provenance are recorded in FIRMWARE-MANIFEST.txt.
 
           Display and touchscreen drivers are disabled. There is no GUI.
+          Battery/charging modules include qcom_smbx, qcom_smbb, pmi8998_fg and qcom_battmgr;
+          the Whyred DTB charge-voltage limit is verified at 4.082304 V.
           Qualcomm QRTR/RMNET/IPA and remoteproc modules, NetworkManager WWAN,
           ModemManager, soc-qcom-modem services, Qualcomm PulseAudio support, and device firmware are included.
           Internal LTE data service is experimental and has not been verified end-to-end.
