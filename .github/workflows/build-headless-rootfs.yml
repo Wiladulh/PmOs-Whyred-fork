@@ -96,6 +96,13 @@ jobs:
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 
+      - name: Validate headless rootfs scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/build/patch-deviceinfo.py scripts/build/pack-boot-img.py scripts/verify/verify-boot-img.py
+          bash -n scripts/verify/verify-headless-rootfs.sh
+
       - name: Restore pmbootstrap and package caches
         uses: Wiladulh/github-actions-library/actions/universal@v1
         with:
