@@ -85,6 +85,7 @@ package() {
 	ln -s ../systemd-networkd.service "$sd"/multi-user.target.wants/systemd-networkd.service
 	ln -s ../rmtfs.service "$sd"/multi-user.target.wants/rmtfs.service
 	ln -s ../rmtfs-dir.service "$sd"/multi-user.target.wants/rmtfs-dir.service
+	ln -s ../tqftpserv.service "$sd"/multi-user.target.wants/tqftpserv.service
 	ln -s ../q6voiced.service "$sd"/multi-user.target.wants/q6voiced.service
 	ln -s ../msm-modem-uim-selection.service "$sd"/multi-user.target.wants/msm-modem-uim-selection.service
 }
