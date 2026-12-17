@@ -73,7 +73,11 @@ module_count=0
 while IFS= read -r module; do
   [[ -n "$module" ]] || continue
   [[ "$module" == *.ko ]] || fail "unexpected modules.order entry: $module"
-  installed="$module_tree/kernel/$module.zst"
+  module_path="${module#kernel/}"
+  case "$module_path" in
+    /*|../*|*/../*|*/..) fail "unsafe modules.order path: $module" ;;
+  esac
+  installed="$module_tree/kernel/$module_path.zst"
   [[ -s "$installed" ]] || fail "built module missing from rootfs: $installed"
   zstd -tq "$installed"
   module_count=$((module_count + 1))
