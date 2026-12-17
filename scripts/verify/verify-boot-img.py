@@ -22,6 +22,7 @@ import argparse
 import gzip
 import os
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -103,6 +104,8 @@ def main():
     ap.add_argument("--dump-dtb", default=None)
     ap.add_argument("--no-initramfs", action="store_true",
                     help="skip the ramdisk / BTF scan")
+    ap.add_argument("--headless", action="store_true",
+                    help="require NCM and charging modules, reject display/touch modules")
     args = ap.parse_args()
 
     data = open(args.image, "rb").read()
@@ -202,17 +205,42 @@ def main():
             if f.endswith(".ko") or f.endswith(".ko.zst"):
                 mods.append(os.path.join(root, f))
     print("modules    : %d found in initramfs" % len(mods))
+    if args.headless:
+        def module_name(path):
+            name = os.path.basename(path).lower()
+            for suffix in (".ko.zst", ".ko.xz", ".ko.gz", ".ko"):
+                if name.endswith(suffix):
+                    return name[:-len(suffix)]
+            return name
+
+        names = {module_name(path) for path in mods}
+        required = {"qcom_smbx", "usb_f_ncm"}
+        missing = sorted(required - names)
+        forbidden_tokens = (
+            "panel", "touchscreen", "synaptics", "goodix", "novatek", "nvt",
+            "ft5", "rmi4", "edt", "backlight", "lcd", "drm", "mdss", "dsi",
+            "simpledrm", "fb", "hid_multitouch",
+        )
+        forbidden = sorted(name for name in names
+                           if any(token in name for token in forbidden_tokens))
+        print("  required : %s" % (", ".join(sorted(required & names)) or "none"))
+        if missing:
+            print("  missing  : %s" % ", ".join(missing))
+            ok = False
+        if forbidden:
+            print("  forbidden: %s" % ", ".join(forbidden))
+            ok = False
     with_btf = []
     for path in sorted(mods):
         raw = open(path, "rb").read()
         if path.endswith(".zst"):
             raw = subprocess.run(["zstd", "-dc", "-q"], input=raw,
                                  capture_output=True).stdout
-        out = subprocess.run(["llvm-readelf", "-S", "-"], input=raw,
+        readelf = shutil.which("llvm-readelf") or shutil.which("readelf")
+        if not readelf:
+            raise SystemExit("neither llvm-readelf nor readelf is available")
+        out = subprocess.run([readelf, "-S", "-"], input=raw,
                              capture_output=True)
-        if out.returncode != 0:
-            out = subprocess.run(["readelf", "-S", "-"], input=raw,
-                                 capture_output=True)
         names = re.findall(r"^\s*\[\s*\d+\]\s+(\S+)", out.stdout.decode(errors="replace"),
                            re.MULTILINE)
         if ".BTF" in names:          # exact section name; .BTF_ids is fine
