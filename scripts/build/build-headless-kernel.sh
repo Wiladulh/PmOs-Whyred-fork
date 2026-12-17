@@ -16,10 +16,13 @@ actual_commit="$(git -C "$SRC" rev-parse HEAD)"
 git -C "$SRC" reset --hard "$EXPECTED_COMMIT"
 git -C "$SRC" clean -fdx
 cleanup_source() {
-  git -C "$SRC" reset --hard "$EXPECTED_COMMIT" >/dev/null 2>&1 || true
-  git -C "$SRC" clean -fdx >/dev/null 2>&1 || true
+  if [ -d "$SRC/.git" ]; then
+    git -C "$SRC" reset --hard "$EXPECTED_COMMIT" >/dev/null 2>&1 || true
+    git -C "$SRC" clean -fdx >/dev/null 2>&1 || true
+  fi
 }
 trap cleanup_source EXIT
+rm -rf "$SRC/.git"
 
 LLVM_BIN="${LLVM_BIN:-/opt/llvm-23.1.6/bin}"
 export PATH="$LLVM_BIN:$PATH"
@@ -38,7 +41,7 @@ make -C "$SRC" ARCH=arm64 LLVM=1 olddefconfig
 python3 "$ROOT/scripts/verify/verify-headless-config.py" "$SRC/.config"
 
 kernel_version="$(make -s -C "$SRC" ARCH=arm64 LLVM=1 kernelversion)"
-kernel_release="$(make -s -C "$SRC" ARCH=arm64 LLVM=1 kernelrelease LOCALVERSION=-)"
+kernel_release="$(make -s -C "$SRC" ARCH=arm64 LLVM=1 kernelrelease)"
 [ "$kernel_version" = "7.0.14" ] && [ "$kernel_release" = "7.0.14-sdm660" ] || {
   echo "Unexpected kernel version/release: $kernel_version / $kernel_release" >&2
   exit 1
