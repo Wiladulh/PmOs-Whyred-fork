@@ -1,0 +1,80 @@
+name: Build Whyred headless kernel
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/headless-firmware
+    paths:
+      - "config/kernel/config-7.0.14-sdm660-headless"
+      - "config/kernel/patches/**"
+      - "scripts/build/build-headless-kernel.sh"
+      - "scripts/verify/verify-headless-config.py"
+      - ".github/workflows/build-headless-kernel.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: whyred-headless-kernel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Restore verified kernel source archive
+        uses: Wiladulh/github-actions-library/actions/universal@v1
+        with:
+          name: whyred-kernel-source
+          path: ~/.cache/whyred/linux-v7.0.14-sdm660.tar.gz
+          key: whyred-kernel-source-${{ runner.os }}-clang-23.1.6-v7.0.14-sdm660-${{ hashFiles('config/kernel/config-7.0.14-sdm660-headless') }}
+          restore-keys: |
+            whyred-kernel-source-${{ runner.os }}-clang-23.1.6-v7.0.14-sdm660-
+
+      - name: Install build dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y             bc bison build-essential cpio curl device-tree-compiler             flex gzip kmod libelf-dev libssl-dev pahole patch python3 zstd
+          curl -fL --retry 3 https://apt.llvm.org/llvm.sh -o /tmp/llvm.sh
+          chmod +x /tmp/llvm.sh
+          sudo /tmp/llvm.sh 23
+          echo /usr/lib/llvm-23/bin >> "$GITHUB_PATH"
+          clang --version
+          ld.lld --version
+          pahole --version
+
+      - name: Download and verify kernel source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.cache/whyred"
+          archive="$HOME/.cache/whyred/linux-v7.0.14-sdm660.tar.gz"
+          if [[ ! -s "$archive" ]]; then
+            curl -fL --retry 3 --retry-delay 2               https://github.com/sdm660-mainline/linux/archive/refs/tags/v7.0.14-sdm660.tar.gz               -o "$archive"
+          fi
+          printf '%s  %s\n'             83f7e717b8adc9049e828a27629e7347be2fa0aef6c8404608059410cebaafa0c2659317b615634fbd5d83f9a245bcf1a64e5d2cd0d8e3ec8aeaa3dcf0e51298             "$archive" | sha512sum --check
+
+      - name: Build and verify headless kernel
+        shell: bash
+        env:
+          KERNEL_TARBALL: ${{ runner.temp }}/../.cache/whyred/linux-v7.0.14-sdm660.tar.gz
+          ARTIFACT_DIR: ${{ github.workspace }}/out/headless-kernel
+        run: |
+          set -euo pipefail
+          archive="$HOME/.cache/whyred/linux-v7.0.14-sdm660.tar.gz"
+          KERNEL_TARBALL="$archive" ARTIFACT_DIR="$ARTIFACT_DIR"             bash scripts/build/build-headless-kernel.sh
+
+      - name: Upload verified kernel artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: whyred-headless-kernel-${{ github.sha }}
+          path: out/headless-kernel/
+          if-no-files-found: error
+          retention-days: 14
