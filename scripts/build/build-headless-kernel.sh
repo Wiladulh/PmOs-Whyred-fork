@@ -248,8 +248,11 @@ cp -a "$MODULE_STAGE/lib" "$ARTIFACT_DIR/modules/"
   printf 'qcom_smbx_this_module_size=0x500\n'
   printf 'landlock_symbols=%s\n' "$landlock_symbols"
   printf 'source_commit=%s\n' "$EXPECTED_COMMIT"
-  sha256sum "$ARTIFACT_DIR/Image" "$ARTIFACT_DIR/sdm636-xiaomi-whyred.dtb" \
-    "$ARTIFACT_DIR/qcom_smbx.ko.zst" "$ARTIFACT_DIR/modules/lib/modules/$kernel_release/modules.dep"
+  (
+    cd "$ARTIFACT_DIR"
+    sha256sum Image sdm636-xiaomi-whyred.dtb qcom_smbx.ko.zst \
+      "modules/lib/modules/$kernel_release/modules.dep"
+  )
 } > "$ARTIFACT_DIR/BUILD-MANIFEST.txt"
 
 printf 'PASS: kernel, DTB, %s signed/compressed modules, module dependencies and static checks. Artifacts: %s\n' \
