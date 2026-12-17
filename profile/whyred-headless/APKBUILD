@@ -31,6 +31,8 @@ depends="
 	networkmanager-wwan
 	modemmanager
 	modemmanager-systemd
+	msm-modem
+	msm-modem-systemd
 	openssh-server-pam
 	openssh-server-pam-systemd
 	sudo
