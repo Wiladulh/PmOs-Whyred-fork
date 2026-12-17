@@ -219,8 +219,9 @@ jobs:
 
           rm -rf "$EXPORT_DIR" "$OUT_DIR"
           mkdir -p "$EXPORT_DIR" "$OUT_DIR/kernel"
-          # Export rebuilds initramfs from the now-installed custom module tree.
-          pmb export "$EXPORT_DIR"
+          # Build initramfs from the custom module tree, then export without reinstalling it.
+          pmb initfs build
+          pmb export --no-install "$EXPORT_DIR"
           scripts/verify/verify-headless-rootfs.sh "$ROOTFS_DIR"
 
           BOOT_TEMPLATE="$EXPORT_DIR/boot.img"
