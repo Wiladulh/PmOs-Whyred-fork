@@ -1,0 +1,36 @@
+#!/bin/sh
+set -eu
+
+printf '%s\n' "=== WHYRED HEADLESS HEALTH ==="
+printf 'Kernel: '
+uname -r
+printf 'Uptime: '
+cut -d' ' -f1 /proc/uptime
+printf '\n%s\n' '--- Thermal zones (millidegrees C) ---'
+
+found=0
+for zone in /sys/class/thermal/thermal_zone*; do
+	[ -r "$zone/temp" ] || continue
+	found=1
+	type=unknown
+	[ ! -r "$zone/type" ] || type=$(cat "$zone/type")
+	printf '%s: %s\n' "$type" "$(cat "$zone/temp")"
+done
+[ "$found" -eq 1 ] || printf '%s\n' 'No thermal zones exposed'
+
+printf '\n%s\n' '--- Power supplies ---'
+found=0
+for supply in /sys/class/power_supply/*; do
+	[ -d "$supply" ] || continue
+	found=1
+	printf '[%s]\n' "${supply##*/}"
+	for field in type status capacity voltage_now current_now temp charge_counter charge_full charge_full_design online; do
+		[ ! -r "$supply/$field" ] || printf '  %s=%s\n' "$field" "$(cat "$supply/$field")"
+	done
+done
+[ "$found" -eq 1 ] || printf '%s\n' 'No power supplies exposed'
+
+printf '\n%s\n' '--- Network ---'
+ip -brief address 2>/dev/null || true
+printf '\n%s\n' '--- Storage ---'
+df -h / /boot 2>/dev/null || df -h /
