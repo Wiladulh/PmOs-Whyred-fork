@@ -44,10 +44,10 @@ jobs:
             ~/.cache/whyred/linux-source
             ~/.cache/whyred/LLVM-23.1.6-Linux-X64.tar.zst
             ~/.cache/whyred/LLVM-23.1.6-Linux-X64.tar.zst.jsonl
-          key: whyred-build-inputs-${{ runner.os }}-${{ runner.arch }}-llvm-23.1.6-pahole-1.25-v7.0.14-sdm660-52437615171ebb82-${{ hashFiles('config/kernel/config-7.0.14-sdm660-headless') }}
+          key: whyred-build-inputs-${{ runner.os }}-${{ runner.arch }}-llvm-23.1.6-pahole-1.25-v7.0.14-sdm660-52437615171ebb82-${{ hashFiles('config/kernel/config-7.0.14-sdm660-headless') }}-full-modules-v1
           restore-keys: |
-            whyred-build-inputs-${{ runner.os }}-llvm-23.1.6-pahole-1.25-v7.0.14-sdm660-52437615171ebb82-
-            whyred-build-inputs-${{ runner.os }}-llvm-23.1.6-pahole-1.25-v7.0.14-sdm660-
+            whyred-build-inputs-${{ runner.os }}-${{ runner.arch }}-llvm-23.1.6-pahole-1.25-v7.0.14-sdm660-52437615171ebb82-
+            whyred-build-inputs-${{ runner.os }}-${{ runner.arch }}-llvm-23.1.6-pahole-1.25-v7.0.14-sdm660-
 
       - name: Install build dependencies
         shell: bash
