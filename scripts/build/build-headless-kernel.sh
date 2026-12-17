@@ -57,11 +57,16 @@ DTB="$SRC/arch/arm64/boot/dts/qcom/sdm636-xiaomi-whyred.dtb"
 MODULE="$SRC/drivers/power/supply/qcom_smbx.ko"
 [ -s "$IMAGE" ] && [ -s "$DTB" ] && [ -s "$MODULE" ]
 
-landlock_symbols="$(grep -cE 'landlock_(create_ruleset|add_rule|restrict_self)' "$SRC/System.map" || true)"
-[ "$landlock_symbols" = "3" ] || {
-  echo "Expected 3 Landlock symbols in System.map; found $landlock_symbols" >&2
-  exit 1
-}
+landlock_symbols=0
+for symbol in landlock_create_ruleset landlock_add_rule landlock_restrict_self; do
+  count="$(grep -cE "[[:space:]]${symbol}([[:space:]]|$)" "$SRC/System.map" || true)"
+  if [ "$count" -lt 1 ]; then
+    echo "Required Landlock API symbol missing from System.map: $symbol" >&2
+    exit 1
+  fi
+  printf 'Landlock API %s: %s symbol record(s)\n' "$symbol" "$count"
+  landlock_symbols=$((landlock_symbols + count))
+done
 
 python3 - "$DTB" <<'PY'
 import re
