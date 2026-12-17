@@ -98,6 +98,8 @@ def main():
                     help="substring that must appear in the kernel version banner")
     ap.add_argument("--expect-vermagic", default=None,
                     help="exact module vermagic string")
+    ap.add_argument("--expect-signer", default=None,
+                    help="required module signing certificate name")
     ap.add_argument("--expect-voltage", type=int, default=None,
                     help="expected battery voltage-max-design-microvolt")
     ap.add_argument("--dump-dtb", default=None)
@@ -285,6 +287,11 @@ def main():
                     ok = False
                 if not signer or not sig_id or sig_hashalgo != "sha512":
                     print("  signature: INVALID METADATA %s" % os.path.relpath(path, tmpdir))
+                    ok = False
+                if args.expect_signer and signer != args.expect_signer:
+                    print("  signer   : MISMATCH %s (%s)" % (
+                        os.path.relpath(path, tmpdir), signer
+                    ))
                     ok = False
                 if not first_signer:
                     first_signer = signer
