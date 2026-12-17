@@ -28,9 +28,7 @@ display_exact = {
     "INPUT_TOUCHSCREEN", "HID_MULTITOUCH",
     "DRM_MSM_KMS", "DRM_MSM_KMS_FBDEV", "DRM_MSM_MDSS",
     "DRM_MSM_MDP4", "DRM_MSM_MDP5", "DRM_MSM_DPU", "DRM_MSM_DP", "DRM_MSM_HDMI",
-    "DRM_MSM_DSI", "DRM_PANEL", "DRM_MIPI_DSI",
-    "DRM_BRIDGE", "DRM_PANEL_BRIDGE", "DRM_AUX_BRIDGE",
-    "DRM_AUX_HPD_BRIDGE", "DRM_DISPLAY_CONNECTOR", "DRM_KMS_HELPER",
+    "DRM_MSM_DSI", "DRM_MIPI_DSI",
     "DRM_FBDEV_EMULATION", "DRM_PANIC", "DRM_SYSFB_HELPER",
     "DRM_SIMPLEDRM", "DRM_GUD", "DRM_UDL", "DRM_EFIDRM",
     "DRM_LOAD_EDID_FIRMWARE", "DRM_DP_AUX_BUS", "DRM_CLIENT",
@@ -44,6 +42,7 @@ display_prefixes = (
 enabled_display = {
     key: value for key, value in values.items()
     if (key in display_exact or key.startswith(display_prefixes))
+    and key != "DRM_PANEL_ORIENTATION_QUIRKS"
     and value not in ("n", "")
 }
 if enabled_display:
