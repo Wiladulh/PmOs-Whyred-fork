@@ -11,6 +11,7 @@ options="!check"
 depends="
 	device-xiaomi-whyred
 	alsa-utils
+	alsa-ucm-conf-qcom-sdm660
 	alsa-utils-systemd
 	bluez
 	bluez-systemd
