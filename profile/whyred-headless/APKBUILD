@@ -54,6 +54,8 @@ package() {
 		"$pkgdir"/etc/ssh/sshd_config.d/10-whyred-headless.conf
 	install -Dm755 "$srcdir"/whyred-health \
 		"$pkgdir"/usr/local/bin/whyred-health
+	install -Dm755 "$srcdir"/strip-btf-modules \
+		"$pkgdir"/usr/libexec/whyred-headless/strip-btf-modules
 
 	mkdir -p "$sd"/multi-user.target.wants
 	ln -s ../NetworkManager.service "$sd"/multi-user.target.wants/NetworkManager.service
