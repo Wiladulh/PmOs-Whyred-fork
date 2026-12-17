@@ -25,7 +25,7 @@ require_line() {
 apkdb="$rootfs/lib/apk/db/installed"
 require_file /lib/apk/db/installed
 
-for package in whyred-headless device-xiaomi-whyred linux-postmarketos-qcom-sdm660 alsa-ucm-conf-qcom-sdm660 networkmanager networkmanager-wwan modemmanager modemmanager-systemd soc-qcom soc-qcom-modem soc-qcom-modem-systemd 81voltd msm-modem msm-modem-uim-selection q6voiced qcom-diag qcom-diag-systemd qrtr rmtfs rmtfs-systemd tqftpserv tqftpserv-systemd openssh-server-pam-systemd sudo kmod firmware-xiaomi-whyred firmware-qcom-adreno-a530 msm-firmware-loader soc-qcom-sdm660 soc-qcom-sdm660-rproc linux-firmware-qca; do
+for package in whyred-headless device-xiaomi-whyred linux-postmarketos-qcom-sdm660 alsa-ucm-conf-qcom-sdm660 networkmanager networkmanager-wwan modemmanager modemmanager-systemd soc-qcom soc-qcom-modem soc-qcom-modem-systemd bootmac swclock-offset 81voltd msm-modem msm-modem-uim-selection q6voiced qcom-diag qcom-diag-systemd qrtr rmtfs rmtfs-systemd tqftpserv tqftpserv-systemd openssh-server-pam-systemd sudo kmod firmware-xiaomi-whyred firmware-qcom-adreno-a530 msm-firmware-loader soc-qcom-sdm660 soc-qcom-sdm660-rproc linux-firmware-qca; do
   grep -Fqx "P:$package" "$apkdb" || fail "package not installed: $package"
 done
 
