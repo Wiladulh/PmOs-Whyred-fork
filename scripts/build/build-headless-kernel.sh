@@ -2,12 +2,24 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-KERNEL_TARBALL="${KERNEL_TARBALL:?KERNEL_TARBALL must point to the verified kernel source archive}"
+SOURCE_DIR="${SOURCE_DIR:?SOURCE_DIR must point to the pinned kernel Git checkout}"
 WORK_DIR="${WORK_DIR:-${RUNNER_TEMP:-/tmp}/whyred-kernel-build}"
 ARTIFACT_DIR="${ARTIFACT_DIR:-$ROOT/out/headless-kernel}"
-EXPECTED_SHA512="83f7e717b8adc9049e828a27629e7347be2fa0aef6c8404608059410cebaafa0c2659317b615634fbd5d83f9a245bcf1a64e5d2cd0d8e3ec8aeaa3dcf0e51298"
+EXPECTED_COMMIT="52437615171ebb82a6a01a99544bd095dcc18f12"
 
-printf '%s  %s\n' "$EXPECTED_SHA512" "$KERNEL_TARBALL" | sha512sum --check --status
+SRC="$(cd "$SOURCE_DIR" && pwd)"
+actual_commit="$(git -C "$SRC" rev-parse HEAD)"
+[ "$actual_commit" = "$EXPECTED_COMMIT" ] || {
+  echo "Kernel source commit mismatch: expected $EXPECTED_COMMIT, got $actual_commit" >&2
+  exit 1
+}
+git -C "$SRC" reset --hard "$EXPECTED_COMMIT"
+git -C "$SRC" clean -fdx
+cleanup_source() {
+  git -C "$SRC" reset --hard "$EXPECTED_COMMIT" >/dev/null 2>&1 || true
+  git -C "$SRC" clean -fdx >/dev/null 2>&1 || true
+}
+trap cleanup_source EXIT
 
 LLVM_BIN="${LLVM_BIN:-/opt/llvm-23.1.6/bin}"
 export PATH="$LLVM_BIN:$PATH"
@@ -15,11 +27,8 @@ clang --version | grep -F '23.1.6' >/dev/null
 ld.lld --version | grep -F '23.1.6' >/dev/null
 pahole --version | grep -F '1.25' >/dev/null
 
-rm -rf "$WORK_DIR"
+rm -rf "$WORK_DIR" "$ARTIFACT_DIR"
 mkdir -p "$WORK_DIR" "$ARTIFACT_DIR"
-tar -xzf "$KERNEL_TARBALL" -C "$WORK_DIR"
-SRC="$WORK_DIR/linux-7.0.14-sdm660"
-[ -d "$SRC" ] || { echo "Expected kernel source directory missing: $SRC" >&2; exit 1; }
 
 patch --batch --forward -p1 -d "$SRC" < "$ROOT/config/kernel/patches/0001-dts-whyred-charge-voltage.patch"
 patch --batch --forward -p1 -d "$SRC" < "$ROOT/config/kernel/patches/0002-qcom_smbx-charge-limiter.patch"
@@ -137,7 +146,7 @@ cp "$SRC/System.map" "$ARTIFACT_DIR/System.map"
   printf 'qcom_smbx_vermagic=%s\n' "$vermagic"
   printf 'qcom_smbx_signer=%s\n' "$signer"
   printf 'landlock_symbols=%s\n' "$landlock_symbols"
-  printf 'source_sha512=%s\n' "$EXPECTED_SHA512"
+  printf 'source_commit=%s\n' "$EXPECTED_COMMIT"
   sha256sum "$ARTIFACT_DIR/Image" "$ARTIFACT_DIR/sdm636-xiaomi-whyred.dtb" "$ARTIFACT_DIR/qcom_smbx.ko.zst"
 } > "$ARTIFACT_DIR/BUILD-MANIFEST.txt"
 
