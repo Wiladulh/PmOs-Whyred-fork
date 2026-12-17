@@ -261,6 +261,8 @@ jobs:
             boot.img             Custom 7.0.14-sdm660 kernel + headless initramfs
             xiaomi-whyred.img    Root filesystem image for the userdata partition
             kernel/              Kernel manifest, config, DTB and complete signed module tree
+            FIRMWARE-MANIFEST.txt Kernel/rootfs source and toolchain provenance
+            SHA256SUMS            Integrity hashes for the firmware images and manifest
 
           Headless access:
             User: giebux
@@ -273,6 +275,8 @@ jobs:
           The SSH private key is therefore root-equivalent; protect it.
           Wi-Fi can be configured with sudo nmtui or nmcli after SSH login.
           The whyred-health command reports available thermal and power data.
+          Rootfs packages use the Nura pmbootstrap 2.1.0 and pmaports feed;
+          exact commits and kernel provenance are recorded in FIRMWARE-MANIFEST.txt.
 
           Display and touchscreen drivers are disabled. There is no GUI.
           Qualcomm QRTR/RMNET/IPA and remoteproc modules, NetworkManager WWAN,
