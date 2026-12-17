@@ -25,7 +25,7 @@ require_line() {
 apkdb="$rootfs/lib/apk/db/installed"
 require_file /lib/apk/db/installed
 
-for package in whyred-headless device-xiaomi-whyred linux-postmarketos-qcom-sdm660 networkmanager networkmanager-wwan modemmanager modemmanager-systemd msm-modem msm-modem-systemd q6voiced q6voiced-systemd qcom-diag qcom-diag-systemd rmtfs rmtfs-systemd tqftpserv tqftpserv-systemd openssh-server-pam-systemd sudo kmod firmware-xiaomi-whyred firmware-qcom-adreno-a530 msm-firmware-loader soc-qcom-sdm660 soc-qcom-sdm660-rproc linux-firmware-qca; do
+for package in whyred-headless device-xiaomi-whyred linux-postmarketos-qcom-sdm660 networkmanager networkmanager-wwan modemmanager modemmanager-systemd soc-qcom-modem soc-qcom-modem-systemd soc-qcom-pulseaudio soc-qcom-pulseaudio-systemd qcom-diag qcom-diag-systemd rmtfs rmtfs-systemd tqftpserv tqftpserv-systemd openssh-server-pam-systemd sudo kmod firmware-xiaomi-whyred firmware-qcom-adreno-a530 msm-firmware-loader soc-qcom-sdm660 soc-qcom-sdm660-rproc linux-firmware-qca; do
   grep -Fqx "P:$package" "$apkdb" || fail "package not installed: $package"
 done
 
@@ -45,7 +45,7 @@ require_line /etc/sudoers.d/90-whyred-headless "giebux ALL=(ALL) NOPASSWD: ALL"
 mode="$(stat -c '%a' "$rootfs/etc/sudoers.d/90-whyred-headless")"
 [[ "$mode" == "440" ]] || fail "sudoers mode is $mode, expected 440"
 
-for service in NetworkManager ModemManager bluetooth sshd sshdgenkeys systemd-networkd rmtfs rmtfs-dir tqftpserv q6voiced msm-modem-uim-selection; do
+for service in NetworkManager ModemManager bluetooth sshd sshdgenkeys systemd-networkd rmtfs rmtfs-dir tqftpserv; do
   link="$rootfs/usr/lib/systemd/system/multi-user.target.wants/$service.service"
   [[ -L "$link" ]] || fail "service is not enabled: $service"
   target="$(readlink "$link")"
