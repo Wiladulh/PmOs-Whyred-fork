@@ -110,7 +110,7 @@ while IFS= read -r -d '' module; do
   esac
 done < <(find "$module_tree/kernel" -type f -name '*.ko.zst' -print0)
 
-for expected in ath10k_core ath10k_snoc btqca btqcomsmd usb_f_ncm qrtr qrtr-smd qrtr-tun rmnet ipa qmi_helpers qcom_battmgr qcom_smbb qcom_smbx qcom_common qcom_q6v5 qcom_q6v5_mss qcom_q6v5_wcss qcom_sysmon qcom_wcnss_pil qcom_pil_info mdt_loader rmtfs_mem; do
+for expected in ath10k_core ath10k_snoc btqca btqcomsmd usb_f_ncm qrtr qrtr-smd qrtr-tun rmnet ipa qmi_helpers qcom_battmgr qcom_smbb qcom_smbx qcom_common qcom_q6v5 qcom_q6v5_pas qcom_q6v5_mss qcom_q6v5_wcss qcom_sysmon qcom_wcnss_pil qcom_pil_info mdt_loader rmtfs_mem; do
   grep -Fq "/$expected.ko" "$module_tree/modules.order" || fail "required module missing: $expected"
 done
 
