@@ -163,9 +163,14 @@ module_count=0
 while IFS= read -r module; do
   [ -n "$module" ] || continue
   case "$module" in
-    *.ko) installed="$MODULE_TREE/kernel/$module.zst" ;;
+    *.ko) ;;
     *) echo "Unexpected modules.order entry: $module" >&2; exit 1 ;;
   esac
+  module_path="${module#kernel/}"
+  case "$module_path" in
+    /*|../*|*/../*|*/..) echo "Unsafe modules.order path: $module" >&2; exit 1 ;;
+  esac
+  installed="$MODULE_TREE/kernel/$module_path.zst"
   [ -s "$installed" ] || {
     echo "Built module was not installed/compressed: $installed" >&2
     exit 1
