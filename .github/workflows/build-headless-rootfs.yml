@@ -282,7 +282,8 @@ jobs:
           Qualcomm QRTR/RMNET/IPA and remoteproc modules, NetworkManager WWAN,
           ModemManager, soc-qcom-modem services, Qualcomm PulseAudio support, and device firmware are included.
           Internal LTE data service is experimental and has not been verified end-to-end.
-          Audio uses generic SDM660 UCM profiles; Whyred-specific routing is unverified.
+          Audio packages include generic SDM660 UCM profiles, but the pinned Whyred DTS
+          has no ADSP/audio node; functional audio is therefore not established.
           CONFIG_USB_NET_QMI_WWAN is for USB modems, not proof of internal LTE.
 
           Flash only with the bootloader unlocked and the device in fastboot mode.
