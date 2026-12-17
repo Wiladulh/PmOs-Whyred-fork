@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/../.." && pwd)"
-SOURCE_DIR="\${SOURCE_DIR:?SOURCE_DIR must point to the pinned kernel Git checkout}"
-WORK_DIR="\${WORK_DIR:-\${RUNNER_TEMP:-/tmp}/whyred-kernel-build}"
-ARTIFACT_DIR="\${ARTIFACT_DIR:-$ROOT/out/headless-kernel}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SOURCE_DIR="${SOURCE_DIR:?SOURCE_DIR must point to the pinned kernel Git checkout}"
+WORK_DIR="${WORK_DIR:-${RUNNER_TEMP:-/tmp}/whyred-kernel-build}"
+ARTIFACT_DIR="${ARTIFACT_DIR:-$ROOT/out/headless-kernel}"
 EXPECTED_COMMIT="52437615171ebb82a6a01a99544bd095dcc18f12"
 EXPECTED_RELEASE="7.0.14-sdm660"
 
@@ -24,7 +24,7 @@ cleanup_source() {
 }
 trap cleanup_source EXIT
 
-LLVM_BIN="\${LLVM_BIN:-/opt/llvm-23.1.6/bin}"
+LLVM_BIN="${LLVM_BIN:-/opt/llvm-23.1.6/bin}"
 export PATH="$LLVM_BIN:$PATH"
 export LOCALVERSION=""
 clang --version | grep -F '23.1.6' >/dev/null
