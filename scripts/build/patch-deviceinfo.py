@@ -33,8 +33,14 @@ for _whyred_module in $deviceinfo_modules_initfs; do
 			;;
 	esac
 done
+for _whyred_required_module in qcom_smbx usb_f_ncm; do
+	case " $_whyred_headless_modules " in
+		*" $_whyred_required_module "*) ;;
+		*) _whyred_headless_modules="$_whyred_headless_modules $_whyred_required_module" ;;
+	esac
+done
 deviceinfo_modules_initfs="$_whyred_headless_modules"
-unset _whyred_headless_modules _whyred_module
+unset _whyred_headless_modules _whyred_module _whyred_required_module
 # END whyred-headless initramfs filter
 '''
 path.write_text(text.rstrip() + "\n" + snippet, encoding="utf-8")
