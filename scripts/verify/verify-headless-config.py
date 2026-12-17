@@ -23,13 +23,28 @@ for line in path.read_text(encoding="utf-8").splitlines():
         if match:
             values[match.group(1)] = "n"
 
-display_or_touch = re.compile(
-    r"^(?:DRM(?:_|$)|FB(?:_|$)|SYSFB(?:_|$)|BACKLIGHT_|LCD_|PANEL_|"
-    r"TOUCHSCREEN_|INPUT_TOUCHSCREEN$|HID_MULTITOUCH$)"
+display_exact = {
+    "FB", "SYSFB", "BACKLIGHT_CLASS_DEVICE", "LCD_CLASS_DEVICE",
+    "INPUT_TOUCHSCREEN", "HID_MULTITOUCH",
+    "DRM_MSM_KMS", "DRM_MSM_KMS_FBDEV", "DRM_MSM_MDSS",
+    "DRM_MSM_MDP4", "DRM_MSM_MDP5", "DRM_MSM_DPU", "DRM_MSM_DP",
+    "DRM_MSM_DSI", "DRM_MSM_HDMI", "DRM_PANEL", "DRM_MIPI_DSI",
+    "DRM_BRIDGE", "DRM_PANEL_BRIDGE", "DRM_AUX_BRIDGE",
+    "DRM_AUX_HPD_BRIDGE", "DRM_DISPLAY_CONNECTOR", "DRM_KMS_HELPER",
+    "DRM_FBDEV_EMULATION", "DRM_PANIC", "DRM_SYSFB_HELPER",
+    "DRM_SIMPLEDRM", "DRM_GUD", "DRM_UDL", "DRM_EFIDRM",
+    "DRM_LOAD_EDID_FIRMWARE", "DRM_DP_AUX_BUS", "DRM_CLIENT",
+    "DRM_CLIENT_DEFAULT",
+}
+display_prefixes = (
+    "BACKLIGHT_", "LCD_", "PANEL_", "TOUCHSCREEN_", "DRM_PANEL_",
+    "DRM_MSM_DSI_", "DRM_BRIDGE_", "DRM_DISPLAY_", "DRM_FBDEV_",
+    "DRM_CLIENT_",
 )
 enabled_display = {
     key: value for key, value in values.items()
-    if display_or_touch.match(key) and value not in ("n", "")
+    if (key in display_exact or key.startswith(display_prefixes))
+    and value not in ("n", "")
 }
 if enabled_display:
     for key, value in sorted(enabled_display.items()):
@@ -37,6 +52,10 @@ if enabled_display:
     raise SystemExit(1)
 
 required = {
+    "DRM": "y",
+    "DRM_MSM": "m",
+    "DRM_MSM_GPU_STATE": "y",
+    "DRM_ACCEL": "y",
     "INPUT": "y",
     "INPUT_PM8941_PWRKEY": "y",
     "POWER_SUPPLY": "y",
@@ -71,6 +90,6 @@ if values.get("WWAN", "n") != "n":
 if failed:
     raise SystemExit(1)
 
-print("PASS: display and touchscreen support disabled")
-print("PASS: Wi-Fi, Bluetooth, USB NCM, battery/charging, thermal and Qualcomm transport options retained")
+print("PASS: panel, display-output, backlight, framebuffer and touchscreen paths disabled")
+print("PASS: Adreno MSM GPU, Wi-Fi, Bluetooth, USB NCM, battery/charging, thermal and Qualcomm transport retained")
 print("NOTE: CONFIG_WWAN remains disabled; this config does not establish internal LTE data support")
