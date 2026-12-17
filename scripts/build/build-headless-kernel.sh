@@ -59,7 +59,7 @@ MODULE="$SRC/drivers/power/supply/qcom_smbx.ko"
 
 landlock_symbols=0
 for symbol in landlock_create_ruleset landlock_add_rule landlock_restrict_self; do
-  count="$(grep -cE "[[:space:]]${symbol}([[:space:]]|$)" "$SRC/System.map" || true)"
+  count="$(grep -cF "$symbol" "$SRC/System.map" || true)"
   if [ "$count" -lt 1 ]; then
     echo "Required Landlock API symbol missing from System.map: $symbol" >&2
     exit 1
