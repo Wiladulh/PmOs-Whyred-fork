@@ -326,6 +326,7 @@ jobs:
           device=xiaomi-whyred
           firmware_project_commit=$GITHUB_SHA
           kernel_release=7.0.14-sdm660
+          rootfs_kernel_package=linux-postmarketos-qcom-sdm660-7.0.14-r2
           kernel_project_commit=$KERNEL_SHA
           kernel_workflow_run_id=$KERNEL_RUN_ID
           kernel_source_commit=$KERNEL_SOURCE_COMMIT
