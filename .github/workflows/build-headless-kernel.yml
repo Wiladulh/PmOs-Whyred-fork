@@ -76,13 +76,13 @@ jobs:
           printf '%s  %s\n' 59e14234f145927f982b50627e8bafaf2fca50151b7d973d6a0b40796ddcfe9a "$archive" | sha256sum --check
           printf '%s  %s\n' de013ddf198c462b1ef8c15b7cf19b766f92488d5300e50e9fafa9bfd6168761 "$bundle" | sha256sum --check
           gh attestation verify --repo llvm/llvm-project "$archive" --bundle "$bundle"
-          first="$(tar --use-compress-program=unzstd -tf "$archive" | sed -n '1p')"
+          first="$(tar --use-compress-program='unzstd --long=30' -tf "$archive" | sed -n '1p')"
           case "$first" in
             LLVM-23.1.6-Linux-X64/*|LLVM-23.1.6-Linux-X64/)
-              tar --use-compress-program=unzstd --strip-components=1 -xf "$archive" -C /opt/llvm-23.1.6
+              tar --use-compress-program='unzstd --long=30' --strip-components=1 -xf "$archive" -C /opt/llvm-23.1.6
               ;;
             bin/*|include/*|lib/*|share/*)
-              tar --use-compress-program=unzstd -xf "$archive" -C /opt/llvm-23.1.6
+              tar --use-compress-program='unzstd --long=30' -xf "$archive" -C /opt/llvm-23.1.6
               ;;
             *)
               echo "Unexpected LLVM archive root: $first" >&2
