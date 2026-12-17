@@ -1,15 +1,24 @@
-# Load required hardware drivers before network recovery services start.
+# Load radio, modem, power and USB recovery drivers on the headless system.
 qcom_smbx
+qcom_smbb
+pmi8998_fg
+qcom_battmgr
 usb_f_ncm
 ath10k_snoc
 btqca
 btqcomsmd
 qcom_wcnss_pil
 qcom_q6v5_wcss
-qrtr_smd
 qcom_q6v5_mss
-qcom_smbb
-qcom_smb2
-qcom_battmgr
-pmi8998_fg
+qcom_common
+qcom_q6v5
+qcom_sysmon
+qcom_pil_info
+mdt_loader
+rmtfs_mem
+qrtr_smd
+qrtr_tun
+rmnet
+ipa
+qmi_helpers
 msm
