@@ -17,7 +17,7 @@ require_line() {
 apkdb="$rootfs/lib/apk/db/installed"
 require_file /lib/apk/db/installed
 
-for package in whyred-headless networkmanager openssh-server-pam-systemd sudo kmod; do
+for package in whyred-headless networkmanager networkmanager-wwan modemmanager openssh-server-pam-systemd sudo kmod; do
     grep -Fqx "P:$package" "$apkdb" || fail "package not installed: $package"
 done
 
@@ -37,7 +37,7 @@ require_line /etc/sudoers.d/90-whyred-headless "giebux ALL=(ALL) NOPASSWD: ALL"
 mode="$(stat -c '%a' "$rootfs/etc/sudoers.d/90-whyred-headless")"
 [ "$mode" = "440" ] || fail "sudoers mode is $mode, expected 440"
 
-for service in NetworkManager bluetooth sshd sshdgenkeys systemd-networkd; do
+for service in NetworkManager ModemManager bluetooth sshd sshdgenkeys systemd-networkd; do
     link="$rootfs/usr/lib/systemd/system/multi-user.target.wants/$service.service"
     [ -L "$link" ] || fail "service is not enabled: $service"
     target="$(readlink "$link")"
