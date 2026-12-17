@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-[[ $# -eq 1 ]] || { echo "usage: verify-headless-rootfs.sh <rootfs-directory>" >&2; exit 2; }
+[[ $# -ge 1 && $# -le 2 ]] || { echo "usage: verify-headless-rootfs.sh <rootfs-directory> [expected-module-signer]" >&2; exit 2; }
 rootfs="$1"
+expected_signer="${2:-}"
 release="7.0.14-sdm660"
 expected_vermagic="$release SMP preempt mod_unload aarch64"
 module_tree="$rootfs/lib/modules/$release"
@@ -112,4 +113,5 @@ require_file /usr/lib/firmware/ath10k/WCN3990/hw1.0/firmware-5.bin
 require_file /usr/lib/firmware/postmarketos/a512_zap.mbn
 require_file /usr/local/bin/whyred-health
 
+[[ -z "$expected_signer" || "$first_signer" == "$expected_signer" ]] || fail "module signer mismatch: expected $expected_signer, got $first_signer"
 printf 'Headless rootfs verification passed: modules=%s signer=%s rootfs=%s\n' "$module_count" "$first_signer" "$rootfs"
