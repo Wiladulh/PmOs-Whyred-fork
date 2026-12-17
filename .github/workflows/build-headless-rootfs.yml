@@ -277,6 +277,8 @@ jobs:
           The whyred-health command reports available thermal and power data.
           Rootfs packages use the Nura pmbootstrap 2.1.0 and pmaports feed;
           exact commits and kernel provenance are recorded in FIRMWARE-MANIFEST.txt.
+          The custom modules replace the pinned Nura 7.0.14-r2 module tree;
+          do not upgrade linux-postmarketos-qcom-sdm660 independently.
 
           Display and touchscreen drivers are disabled. There is no GUI.
           Battery/charging modules include qcom_smbx, qcom_smbb, pmi8998_fg and qcom_battmgr;
