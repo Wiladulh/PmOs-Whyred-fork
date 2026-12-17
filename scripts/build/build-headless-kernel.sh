@@ -213,7 +213,7 @@ for metadata in modules.dep modules.alias; do
   }
 done
 
-for expected in ath10k_core ath10k_snoc btqca btqcomsmd usb_f_ncm qrtr qrtr-smd qrtr-tun rmnet ipa qmi_helpers qcom_battmgr qcom_smbb qcom_smbx; do
+for expected in ath10k_core ath10k_snoc btqca btqcomsmd usb_f_ncm qrtr qrtr-smd qrtr-tun rmnet ipa qmi_helpers qcom_battmgr qcom_smbb qcom_smbx qcom_common qcom_q6v5 qcom_q6v5_mss qcom_q6v5_wcss qcom_sysmon qcom_wcnss_pil qcom_pil_info mdt_loader rmtfs_mem; do
   if ! grep -Fq "/$expected.ko" "$MODULE_TREE/modules.order"; then
     echo "Required configured module was not built: $expected" >&2
     exit 1
