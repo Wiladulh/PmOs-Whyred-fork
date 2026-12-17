@@ -72,6 +72,7 @@ package() {
 
 	mkdir -p "$sd"/multi-user.target.wants
 	ln -s ../NetworkManager.service "$sd"/multi-user.target.wants/NetworkManager.service
+	ln -s ../ModemManager.service "$sd"/multi-user.target.wants/ModemManager.service
 	ln -s ../bluetooth.service "$sd"/multi-user.target.wants/bluetooth.service
 	ln -s ../sshd.service "$sd"/multi-user.target.wants/sshd.service
 	ln -s ../sshdgenkeys.service "$sd"/multi-user.target.wants/sshdgenkeys.service
