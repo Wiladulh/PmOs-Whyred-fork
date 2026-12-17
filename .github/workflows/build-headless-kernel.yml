@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  attestations: read
 
 concurrency:
   group: whyred-headless-kernel-${{ github.ref }}
@@ -38,25 +39,61 @@ jobs:
         uses: Wiladulh/github-actions-library/actions/universal@v1
         with:
           name: whyred-kernel-source
-          path: ~/.cache/whyred/linux-v7.0.14-sdm660.tar.gz
-          key: whyred-kernel-source-${{ runner.os }}-clang-23.1.6-v7.0.14-sdm660-${{ hashFiles('config/kernel/config-7.0.14-sdm660-headless') }}
+          path: |
+            ~/.cache/whyred/linux-v7.0.14-sdm660.tar.gz
+            ~/.cache/whyred/LLVM-23.1.6-Linux-X64.tar.zst
+            ~/.cache/whyred/LLVM-23.1.6-Linux-X64.tar.zst.jsonl
+          key: whyred-build-inputs-${{ runner.os }}-llvm-23.1.6-pahole-1.25-v7.0.14-sdm660-${{ hashFiles('config/kernel/config-7.0.14-sdm660-headless') }}
           restore-keys: |
-            whyred-kernel-source-${{ runner.os }}-clang-23.1.6-v7.0.14-sdm660-
+            whyred-build-inputs-${{ runner.os }}-llvm-23.1.6-pahole-1.25-v7.0.14-sdm660-
 
       - name: Install build dependencies
         shell: bash
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y             bc bison build-essential cpio curl device-tree-compiler             flex gzip kmod libelf-dev libssl-dev pahole patch python3 zstd
-          curl -fL --retry 3 https://apt.llvm.org/llvm.sh -o /tmp/llvm.sh
-          chmod +x /tmp/llvm.sh
-          sudo /tmp/llvm.sh 23
-          export PATH="/usr/lib/llvm-23/bin:$PATH"
-          echo /usr/lib/llvm-23/bin >> "$GITHUB_PATH"
-          clang --version
-          ld.lld --version
+          sudo apt-get install -y bc bison build-essential cpio curl device-tree-compiler flex gh gzip kmod libelf-dev libssl-dev pahole patch python3 zstd
+          sudo apt-get clean
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/chromium /usr/local/share/powershell
+          sudo docker system prune -af || true
+          df -h /
+
+      - name: Download and verify pinned LLVM toolchain
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.cache/whyred" /opt/llvm-23.1.6
+          archive="$HOME/.cache/whyred/LLVM-23.1.6-Linux-X64.tar.zst"
+          bundle="$HOME/.cache/whyred/LLVM-23.1.6-Linux-X64.tar.zst.jsonl"
+          if [[ ! -s "$archive" ]]; then
+            curl -fL --retry 5 --retry-all-errors --retry-delay 3 https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.6/LLVM-23.1.6-Linux-X64.tar.zst -o "$archive"
+          fi
+          if [[ ! -s "$bundle" ]]; then
+            curl -fL --retry 5 --retry-all-errors --retry-delay 3 https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.6/LLVM-23.1.6-Linux-X64.tar.zst.jsonl -o "$bundle"
+          fi
+          printf '%s  %s\n' 59e14234f145927f982b50627e8bafaf2fca50151b7d973d6a0b40796ddcfe9a "$archive" | sha256sum --check
+          printf '%s  %s\n' de013ddf198c462b1ef8c15b7cf19b766f92488d5300e50e9fafa9bfd6168761 "$bundle" | sha256sum --check
+          gh attestation verify --repo llvm/llvm-project "$archive" --bundle "$bundle"
+          first="$(tar --use-compress-program=unzstd -tf "$archive" | sed -n '1p')"
+          case "$first" in
+            LLVM-23.1.6-Linux-X64/*|LLVM-23.1.6-Linux-X64/)
+              tar --use-compress-program=unzstd --strip-components=1 -xf "$archive" -C /opt/llvm-23.1.6
+              ;;
+            bin/*|include/*|lib/*|share/*)
+              tar --use-compress-program=unzstd -xf "$archive" -C /opt/llvm-23.1.6
+              ;;
+            *)
+              echo "Unexpected LLVM archive root: $first" >&2
+              exit 1
+              ;;
+          esac
+          test -x /opt/llvm-23.1.6/bin/clang
+          /opt/llvm-23.1.6/bin/clang --version
+          /opt/llvm-23.1.6/bin/ld.lld --version
           pahole --version
+          echo /opt/llvm-23.1.6/bin >> "$GITHUB_PATH"
 
       - name: Download and verify kernel source
         shell: bash
@@ -73,6 +110,7 @@ jobs:
         shell: bash
         env:
           ARTIFACT_DIR: ${{ github.workspace }}/out/headless-kernel
+          LLVM_BIN: /opt/llvm-23.1.6/bin
         run: |
           set -euo pipefail
           archive="$HOME/.cache/whyred/linux-v7.0.14-sdm660.tar.gz"
