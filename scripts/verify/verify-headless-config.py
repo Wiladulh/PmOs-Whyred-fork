@@ -53,6 +53,9 @@ if enabled_display:
 
 required = {
     "DRM": "y",
+    "SECURITY_LANDLOCK": "y",
+    "SECURITY_NETWORK": "y",
+    "BPF_LSM": "y",
     "DRM_MSM": "m",
     "DRM_MSM_GPU_STATE": "y",
     "DRM_ACCEL": "y",
