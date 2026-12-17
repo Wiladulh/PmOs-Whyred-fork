@@ -9,7 +9,8 @@ EXPECTED_SHA512="83f7e717b8adc9049e828a27629e7347be2fa0aef6c8404608059410cebaafa
 
 printf '%s  %s\n' "$EXPECTED_SHA512" "$KERNEL_TARBALL" | sha512sum --check --status
 
-export PATH="/usr/lib/llvm-23/bin:$PATH"
+LLVM_BIN="${LLVM_BIN:-/opt/llvm-23.1.6/bin}"
+export PATH="$LLVM_BIN:$PATH"
 clang --version | grep -F '23.1.6' >/dev/null
 ld.lld --version | grep -F '23.1.6' >/dev/null
 pahole --version | grep -F '1.25' >/dev/null
@@ -104,6 +105,16 @@ print(f"qcom_smbx this_module size: 0x{size:x}")
 PY
 
 llvm-objcopy --remove-section=.BTF "$MODULE"
+[ -x "$SRC/scripts/sign-file" ] && [ -s "$SRC/certs/signing_key.pem" ] && [ -s "$SRC/certs/signing_key.x509" ] || {
+  echo "Kernel module signing key/tool is missing" >&2
+  exit 1
+}
+"$SRC/scripts/sign-file" sha512 "$SRC/certs/signing_key.pem" "$SRC/certs/signing_key.x509" "$MODULE"
+signer="$(modinfo -F signer "$MODULE")"
+[ -n "$signer" ] || {
+  echo "qcom_smbx module is not signed after BTF removal" >&2
+  exit 1
+}
 if llvm-readelf -S "$MODULE" | grep -Eq '[[:space:]]\.BTF([[:space:]]|$)'; then
   echo "BTF section remains in qcom_smbx.ko" >&2
   exit 1
@@ -124,6 +135,7 @@ cp "$SRC/System.map" "$ARTIFACT_DIR/System.map"
   printf 'lld=%s\n' "$(ld.lld --version | sed -n '1p')"
   printf 'pahole=%s\n' "$(pahole --version)"
   printf 'qcom_smbx_vermagic=%s\n' "$vermagic"
+  printf 'qcom_smbx_signer=%s\n' "$signer"
   printf 'landlock_symbols=%s\n' "$landlock_symbols"
   printf 'source_sha512=%s\n' "$EXPECTED_SHA512"
   sha256sum "$ARTIFACT_DIR/Image" "$ARTIFACT_DIR/sdm636-xiaomi-whyred.dtb" "$ARTIFACT_DIR/qcom_smbx.ko.zst"
