@@ -1,5 +1,5 @@
 name: Build Whyred headless kernel
-run-name: Build Whyred headless kernel (${{ github.sha }})
+run-name: Build Whyred headless kernel and full modules (${{ github.sha }})
 
 on:
   workflow_dispatch:
