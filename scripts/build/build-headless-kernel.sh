@@ -48,7 +48,7 @@ kernel_release="$(make -s -C "$SRC" ARCH=arm64 LLVM=1 kernelrelease)"
 }
 printf 'Building Whyred headless kernel %s (%s)\\n' "$kernel_version" "$kernel_release"
 
-make -j"$(nproc)" -C "$SRC" ARCH=arm64 LLVM=1 Image System.map qcom/sdm636-xiaomi-whyred.dtb
+make -j"$(nproc)" -C "$SRC" ARCH=arm64 LLVM=1 Image qcom/sdm636-xiaomi-whyred.dtb
 make -C "$SRC" ARCH=arm64 LLVM=1 modules_prepare
 make -j"$(nproc)" -C "$SRC" ARCH=arm64 LLVM=1 drivers/power/supply/qcom_smbx.ko
 
