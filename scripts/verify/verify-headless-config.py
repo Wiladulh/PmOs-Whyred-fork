@@ -28,7 +28,7 @@ display_exact = {
     "INPUT_TOUCHSCREEN", "HID_MULTITOUCH",
     "DRM_MSM_KMS", "DRM_MSM_KMS_FBDEV", "DRM_MSM_MDSS",
     "DRM_MSM_MDP4", "DRM_MSM_MDP5", "DRM_MSM_DPU", "DRM_MSM_DP", "DRM_MSM_HDMI",
-    "DRM_MSM_DSI", "DRM_MSM_HDMI", "DRM_PANEL", "DRM_MIPI_DSI",
+    "DRM_MSM_DSI", "DRM_PANEL", "DRM_MIPI_DSI",
     "DRM_BRIDGE", "DRM_PANEL_BRIDGE", "DRM_AUX_BRIDGE",
     "DRM_AUX_HPD_BRIDGE", "DRM_DISPLAY_CONNECTOR", "DRM_KMS_HELPER",
     "DRM_FBDEV_EMULATION", "DRM_PANIC", "DRM_SYSFB_HELPER",
@@ -39,7 +39,7 @@ display_exact = {
 display_prefixes = (
     "BACKLIGHT_", "LCD_", "PANEL_", "TOUCHSCREEN_", "DRM_PANEL_",
     "DRM_MSM_DSI_", "DRM_BRIDGE_", "DRM_DISPLAY_", "DRM_FBDEV_",
-    "DRM_CLIENT_", "FB_", "DRM_DISPLAY_",
+    "DRM_CLIENT_", "FB_",
 )
 enabled_display = {
     key: value for key, value in values.items()
