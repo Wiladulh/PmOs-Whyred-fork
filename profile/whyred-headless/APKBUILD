@@ -33,8 +33,9 @@ depends="
 	modemmanager
 	modemmanager-systemd
 	soc-qcom
-	soc-qcom-modem
-	soc-qcom-modem-systemd
+	81voltd
+	msm-modem
+	msm-modem-uim-selection
 	qcom-diag
 	qcom-diag-systemd
 	qrtr
@@ -92,7 +93,6 @@ package() {
 	ln -s ../81voltd.service "$sd"/multi-user.target.wants/81voltd.service
 	ln -s ../diag-router.service "$sd"/multi-user.target.wants/diag-router.service
 	ln -s ../msm-modem-uim-selection.service "$sd"/multi-user.target.wants/msm-modem-uim-selection.service
-	ln -s ../q6voiced.service "$sd"/multi-user.target.wants/q6voiced.service
 	ln -s ../rmtfs.service "$sd"/multi-user.target.wants/rmtfs.service
 	ln -s ../rmtfs-dir.service "$sd"/multi-user.target.wants/rmtfs-dir.service
 	ln -s ../tqftpserv.service "$sd"/multi-user.target.wants/tqftpserv.service
