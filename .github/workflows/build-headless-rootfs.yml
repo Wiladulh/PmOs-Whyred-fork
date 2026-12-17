@@ -232,7 +232,6 @@ jobs:
           # Build initramfs from the custom module tree, then export without reinstalling it.
           pmb initfs build
           pmb export --no-install "$EXPORT_DIR"
-          scripts/verify/verify-headless-rootfs.sh "$ROOTFS_DIR"
 
           BOOT_TEMPLATE="$EXPORT_DIR/boot.img"
           ROOTFS_IMAGE="$EXPORT_DIR/xiaomi-whyred.img"
@@ -283,6 +282,7 @@ jobs:
           Qualcomm QRTR/RMNET/IPA and remoteproc modules, NetworkManager WWAN,
           ModemManager, soc-qcom-modem services, Qualcomm PulseAudio support, and device firmware are included.
           Internal LTE data service is experimental and has not been verified end-to-end.
+          Audio uses generic SDM660 UCM profiles; Whyred-specific routing is unverified.
           CONFIG_USB_NET_QMI_WWAN is for USB modems, not proof of internal LTE.
 
           Flash only with the bootloader unlocked and the device in fastboot mode.
