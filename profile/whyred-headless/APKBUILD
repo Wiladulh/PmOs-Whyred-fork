@@ -2,50 +2,56 @@
 # Provides a console-only, network-recoverable headless system.
 pkgname=whyred-headless
 pkgver=1.0
-pkgrel=0
+pkgrel=1
 pkgdesc="Headless system profile for Xiaomi Redmi Note 5 Pro"
 url="https://github.com/Wiladulh/PmOs-Whyred-fork"
-arch="noarch"
+arch="aarch64"
 license="MIT"
 options="!check"
 depends="
 	device-xiaomi-whyred
 	alsa-utils
 	alsa-utils-systemd
+	binutils
 	bluez
 	bluez-systemd
-	binutils
 	dosfstools
 	e2fsprogs
 	ethtool
 	f2fs-tools
 	i2c-tools
 	iproute2
+	kmod
 	lm_sensors
 	networkmanager
 	networkmanager-cli
 	networkmanager-systemd
+	networkmanager-tui
 	networkmanager-wifi
 	openssh-server-pam
 	openssh-server-pam-systemd
+	sudo
 	systemd-networkd
 	usbutils
-	zstd
 	util-linux
 	wpa_supplicant
 	wpa_supplicant-systemd
+	zstd
 	"
 source="
 	10-whyred-usb-unmanaged.conf
 	10-whyred-usb0.network
 	10-whyred-sshd.conf
+	90-whyred-headless-sudoers
 	99-whyred-headless.modules
 	whyred-health
 	strip-btf-modules
+	qcom_smbx.ko.zst
 	"
 
 package() {
 	local sd="$pkgdir"/usr/lib/systemd/system
+	local modules="$pkgdir"/lib/modules/7.0.14-sdm660
 
 	install -Dm644 "$srcdir"/10-whyred-usb-unmanaged.conf \
 		"$pkgdir"/etc/NetworkManager/conf.d/10-whyred-usb-unmanaged.conf
@@ -53,12 +59,16 @@ package() {
 		"$pkgdir"/etc/systemd/network/10-whyred-usb0.network
 	install -Dm644 "$srcdir"/10-whyred-sshd.conf \
 		"$pkgdir"/etc/ssh/sshd_config.d/10-whyred-headless.conf
+	install -Dm440 "$srcdir"/90-whyred-headless-sudoers \
+		"$pkgdir"/etc/sudoers.d/90-whyred-headless
 	install -Dm644 "$srcdir"/99-whyred-headless.modules \
 		"$pkgdir"/etc/modules-load.d/99-whyred-headless.conf
 	install -Dm755 "$srcdir"/whyred-health \
 		"$pkgdir"/usr/local/bin/whyred-health
 	install -Dm755 "$srcdir"/strip-btf-modules \
 		"$pkgdir"/usr/libexec/whyred-headless/strip-btf-modules
+	install -Dm644 "$srcdir"/qcom_smbx.ko.zst \
+		"$modules"/kernel/drivers/power/supply/qcom_smbx.ko.zst
 
 	mkdir -p "$sd"/multi-user.target.wants
 	ln -s ../NetworkManager.service "$sd"/multi-user.target.wants/NetworkManager.service
@@ -69,14 +79,18 @@ package() {
 }
 
 post_install() {
+	visudo -cf /etc/sudoers.d/90-whyred-headless
 	/usr/libexec/whyred-headless/strip-btf-modules
+	depmod -a 7.0.14-sdm660
 }
 
 sha512sums="
 98357776e02b8aff3b585280bf9d4a3082ae8ad694ac880616ca66fec423ee2a645bf65840194e51d0345c6a60fa4c426f183a955ac0233e77c1fa476fb90499  10-whyred-usb-unmanaged.conf
 1f8e424b2bea8f08cf26967f32aa3826bc362d95a767faf64777724e39a456bdf803d3d7cbf2744d6921896fb6306461ef3715a8d6a7fb9b95fac64d85141685  10-whyred-usb0.network
 afe34f8ab5d222b1ee7d2d4f04cb0ee7c5e54f47b1cfb4bd15a7520efa256bcb3ccd9c8758163e33468ffaf783c75218583e7e80dff93b2fa7c8103763ec5676  10-whyred-sshd.conf
+111f9516ea4c047ed9812de14f0e81bf5813c73658a8f5da7beb502adf795ceb5511cd4f2a8840bd127e45e8cb11a28709b77e6f0b29822680a7ba1c31fb3ec9  90-whyred-headless-sudoers
 980793dcd4760cec97a528f71699ad88f5db6255083cf2fa11c999d044cb9ed368cb1d24edc477bad95cc5496e12c5d925042738abed0daee7e597ef4436d791  99-whyred-headless.modules
 6082033dd15fef8cae94e6542cdc6a3ccea7dcdcc3e5dd14c6f3331542325b93216aa1cfccfde8f289fc82f67145c4c12a0f19c48f59b39b29361814c6f57e06  whyred-health
 5d74e001587a013820cc8b2cc7e3281c9534c2fdb218437847a0743708a42a47a46b7890e57336d1d5933e90fbb68b1c872eb56d812cb4ab654ac9decef878c5  strip-btf-modules
+SKIP  qcom_smbx.ko.zst
 "
