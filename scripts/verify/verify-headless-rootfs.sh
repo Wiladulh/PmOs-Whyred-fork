@@ -29,6 +29,8 @@ for package in whyred-headless device-xiaomi-whyred linux-postmarketos-qcom-sdm6
   grep -Fqx "P:$package" "$apkdb" || fail "package not installed: $package"
 done
 
+grep -A1 -Fx "P:linux-postmarketos-qcom-sdm660" "$apkdb" | grep -Fqx "V:7.0.14-r2" || fail "unexpected Nura sdm660 kernel package version"
+
 if grep -E '^P:postmarketos-ui-(phosh|plasma-mobile|gnome|sxmo|weston|sway)$' "$apkdb"; then
   fail "graphical UI package found in headless rootfs"
 fi
