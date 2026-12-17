@@ -286,7 +286,7 @@ jobs:
           Wi-Fi/Bluetooth modules and firmware are packaged (ath10k-SNOC, QCA/Qualcomm BT);
           actual radio bring-up still requires testing on the phone.
           Qualcomm QRTR/RMNET/IPA and remoteproc modules, NetworkManager WWAN,
-          ModemManager, soc-qcom-modem services, Qualcomm PulseAudio support, and device firmware are included.
+          ModemManager, soc-qcom modem services, and device firmware are included.
           Internal LTE data service is experimental and has not been verified end-to-end.
           Audio packages include generic SDM660 UCM profiles, but the pinned Whyred DTS
           has no ADSP/audio node; functional audio is therefore not established.
