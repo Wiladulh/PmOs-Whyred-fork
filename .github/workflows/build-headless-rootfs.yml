@@ -295,6 +295,8 @@ jobs:
             fastboot getvar anti
             fastboot getvar max-download-size
 
+          The -S 512M value assumes max-download-size is at least 512 MiB;
+          lower it if the bootloader reports a smaller limit.
           After backing up userdata, the documented whyred sequence is:
             fastboot flash boot boot.img
             fastboot -S 512M flash userdata xiaomi-whyred.img
