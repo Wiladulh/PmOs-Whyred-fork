@@ -281,7 +281,8 @@ jobs:
           Display and touchscreen drivers are disabled. There is no GUI.
           Battery/charging modules include qcom_smbx, qcom_smbb, pmi8998_fg and qcom_battmgr;
           the Whyred DTB charge-voltage limit is verified at 4.082304 V.
-          Wi-Fi/Bluetooth modules and firmware are included (ath10k-SNOC, QCA/Qualcomm BT).
+          Wi-Fi/Bluetooth modules and firmware are packaged (ath10k-SNOC, QCA/Qualcomm BT);
+          actual radio bring-up still requires testing on the phone.
           Qualcomm QRTR/RMNET/IPA and remoteproc modules, NetworkManager WWAN,
           ModemManager, soc-qcom-modem services, Qualcomm PulseAudio support, and device firmware are included.
           Internal LTE data service is experimental and has not been verified end-to-end.
