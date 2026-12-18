@@ -229,10 +229,17 @@ jobs:
         run: |
           set -euo pipefail
           echo "::add-mask::${WHYRED_INITIAL_PASSWORD}"
-          pmbootstrap -c "${PMB_CONFIG}" -p "${PMB_WORK}/cache_git/pmaports" -w "${PMB_WORK}" -j 2 -y install \
+          BUILD_PKGS_ON_INSTALL="$(pmbootstrap -c "${PMB_CONFIG}" -p "${PMB_WORK}/cache_git/pmaports" -w "${PMB_WORK}" -j 2 config build_pkgs_on_install)"
+          [[ "${BUILD_PKGS_ON_INSTALL,,}" == "false" ]] || {
+            echo "::error::Refusing pmbootstrap install because build_pkgs_on_install is not false."
+            exit 1
+          }
+          set +o pipefail
+          yes "" | pmbootstrap -c "${PMB_CONFIG}" -p "${PMB_WORK}/cache_git/pmaports" -w "${PMB_WORK}" -j 2 install \
             --add networkmanager,networkmanager-cli,networkmanager-tui,networkmanager-wifi,networkmanager-systemd,postmarketos-base-ui-wifi-iwd,iwd-systemd,postmarketos-usb-moded-default-profile-developer,postmarketos-usb-moded-systemd,postmarketos-base-systemd-unudhcpd,bluez,bluez-systemd,openssh-server-pam,openssh-server-pam-systemd,iproute2,usbutils,ethtool,i2c-tools,util-linux \
             --password "${WHYRED_INITIAL_PASSWORD}" \
             --sparse
+          set -o pipefail
 
           ROOTFS_DIR="${PMB_WORK}/chroot_rootfs_xiaomi-whyred"
           [[ -d "${ROOTFS_DIR}" ]] || {
