@@ -1,1 +1,1 @@
-Run the audited Whyred headless build with Nura USB NCM initramfs and developer-mode userspace handover checks.
+Run the audited Whyred build after restoring valid Expect prompt handlers.
