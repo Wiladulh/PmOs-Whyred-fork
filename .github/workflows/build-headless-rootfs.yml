@@ -32,21 +32,23 @@ jobs:
             echo "PMB_CONFIG=$RUNNER_TEMP/pmbootstrap_v3.cfg"
             echo "EXPORT_DIR=$RUNNER_TEMP/pmbootstrap-export"
             echo "OUT_DIR=$GITHUB_WORKSPACE/out/whyred-nura-headless"
+            echo "PMB_INIT_LOG=$RUNNER_TEMP/pmbootstrap-init-transcript.log"
+            echo "DEBUG_DIR=$RUNNER_TEMP/whyred-pmbootstrap-debug"
           } >> "$GITHUB_ENV"
 
-      - name: Validate required secret and install host dependencies
+      - name: Validate initial password and install host dependencies
         env:
           WHYRED_INITIAL_PASSWORD: ${{ secrets.WHYRED_INITIAL_PASSWORD || '1234' }}
         shell: bash
         run: |
           set -euo pipefail
           if [[ -z "${WHYRED_INITIAL_PASSWORD}" ]]; then
-            echo "::error::Repository secret WHYRED_INITIAL_PASSWORD is required."
+            echo "::error::Initial password resolved to an empty value."
             exit 1
           fi
           echo "::add-mask::${WHYRED_INITIAL_PASSWORD}"
           sudo apt-get update
-          sudo apt-get install -y binfmt-support btrfs-progs cpio cryptsetup curl dosfstools e2fsprogs f2fs-tools git kmod kpartx lz4 openssl parted procps python3 qemu-user-static tar util-linux zstd
+          sudo apt-get install -y binfmt-support btrfs-progs cpio cryptsetup curl dosfstools e2fsprogs expect f2fs-tools git kmod kpartx lz4 openssl parted procps python3 qemu-user-static tar util-linux zstd
           sudo apt-get clean
 
       - name: Install current Nura pmbootstrap
