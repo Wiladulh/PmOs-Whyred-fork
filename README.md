@@ -1,9 +1,6 @@
 # Xiaomi Redmi Note 5 Pro (whyred) — Nura headless
-
 Build a headless Nura/postmarketOS image for the Xiaomi Redmi Note 5 Pro (\x60whyred\x60), tracking Nura edge instead of carrying a private kernel fork.
-
 ## Build policy
-
 - **Upstream:** Nura edge (rolling). Its pmaports branch is \x60main\x60; this is a repository branch name, not the device support category.
 - **Device source of truth:** Nura's \x60device-xiaomi-whyred\x60 package and its declared dependencies.
 - **Kernel stack:** Nura supplies the kernel package, DTB, modules, initramfs, firmware and boot-image generation. No separate kernel artifact, manual module injection, custom boot-image packer, local kernel patch or fixed kernel version is used.
@@ -11,54 +8,36 @@ Build a headless Nura/postmarketOS image for the Xiaomi Redmi Note 5 Pro (\x60wh
 - **USB:** the workflow checks Nura's deviceinfo USB function, optional UDC and host MAC, kernel module list, installed module file and initramfs module list. The aarch64 user-space profile that automatically enables USB networking is not verified; first-boot USB SSH is therefore not guaranteed.
 - **LTE:** intentionally excluded from the baseline until the modem stack is verified end-to-end.
 - **Reproducibility:** every artifact records the exact pmbootstrap commit, pmaports commit and installed device/kernel package versions.
-
 Nura edge is rolling and receives newer packages faster, but has less release testing than stable. A successful build is not proof that a new upstream kernel boots on physical hardware. Keep this risk in mind before upgrading an installed phone.
-
 ## Official references
-
 - [Nura Whyred device wiki](https://wiki.nura.eco/wiki/Xiaomi_Redmi_Note_5_Pro_(xiaomi-whyred))
 - [Nura device package](https://pkgs.nura.eco/package/main/postmarketos/aarch64/device-xiaomi-whyred)
 - [Nura package contents](https://pkgs.nura.eco/contents?arch=aarch64&branch=main&name=device-xiaomi-whyred&repo=postmarketos)
 - [Nura device categorization](https://docs.nura.eco/pmaports/main/packaging/device-categorization.html)
 - [Nura release channels](https://docs.nura.eco/pmaports/main/releases.html)
 - [Nura pmbootstrap documentation](https://docs.nura.eco/pmbootstrap/main/)
-
 The package page's **Branch: main** means it is built from the edge pmaports branch. It does not by itself mean the device belongs to Nura's \x60main\x60 support category. The workflow records the actual category directory found in the checked-out Nura source.
-
 ## Build
-
 1. Add a strong, unique repository Actions secret named \x60WHYRED_INITIAL_PASSWORD\x60.
 2. Open **Actions → Build Whyred headless image from Nura**.
 3. Run it on \x60feature/headless-firmware\x60.
 4. Download the artifact named \x60whyred-nura-edge-headless-<commit>\x60.
-
 The build uses the current Nura pmbootstrap and current Nura edge pmaports at run time. It does not embed a personal SSH public key. The repository secret WHYRED_INITIAL_PASSWORD sets the giebux account password. If it is absent, the workflow deliberately uses the requested bootstrap fallback password 1234; change it immediately after first SSH login. Protect the artifact because it contains the corresponding password hash.
-
 The workflow uses [Wiladulh/github-actions-library](https://github.com/Wiladulh/github-actions-library)'s universal cache only for source downloads. A cache miss must not affect correctness.
-
 ## First-boot expectations
-
 - SSH user: \x60giebux\x60
-- USB network device address: \x60172.16.42.1\x60
-- From a Linux host: \x60ssh giebux@172.16.42.1\x60
-- Configure Wi-Fi over SSH using \x60nmtui\x60 or \x60nmcli\x60.
+- USB gadget kernel support is checked, but automatic USB networking and the host/device IP configuration are not yet verified for aarch64. Do not assume SSH is reachable over USB on first boot.
+- NetworkManager uses the Nura iwd Wi-Fi backend; configure Wi-Fi with `nmcli` after you establish a supported access path.
 - NetworkManager and Bluetooth services are enabled.
 - No GUI is installed. Display/touch drivers may still exist in the official Nura kernel package; this project does not fork or strip the upstream kernel.
-
 USB networking and SSH must still be verified on the actual phone. The current workflow does not certify first-boot USB SSH; this remains a release blocker for the intended headless-server use case.
-
 ## Flashing safety
-
 **Do not flash an artifact merely because the GitHub workflow is green.** Before flashing, independently verify:
-
 - boot image format and compatibility with the device's current bootloader;
 - actual partition names, sizes, slot layout and current anti-rollback state;
 - rootfs installation target and whether userdata will be erased;
 - recovery route and a known-good backup;
 - first boot, USB networking, SSH, Wi-Fi, Bluetooth, thermal and power behavior on hardware.
-
 No flash command or hardware-success claim is provided until those checks are completed. A rootfs image written to userdata can erase all existing user data.
-
 ## Project status
-
 This repository is a build definition, not an official Nura device port. The build artifact is not hardware-validated unless a test report explicitly says so. Unsupported or unverified functionality—especially LTE, audio and camera—must not be described as working.
