@@ -10,6 +10,10 @@
 # 🔴 写分区后必须回读 md5，不一致就停下。
 set -eu
 
+echo >&2 'ABORTED: legacy custom-kernel deployment script; do not run against current Nura edge firmware.'
+echo >&2 'Use docs/08-install-from-miui.md. No device files or partitions were changed.'
+exit 2
+
 MOD=${1:?用法: $0 <qcom_smbx-*.ko.zst>}
 KVER=$(uname -r)
 DST=/lib/modules/$KVER/kernel/drivers/power/supply/qcom_smbx.ko.zst
