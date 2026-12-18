@@ -380,6 +380,38 @@ jobs:
 
           pmbootstrap -c "${PMB_CONFIG}" -p "${PMB_WORK}/cache_git/pmaports" -w "${PMB_WORK}" -j 2 shutdown
 
+      - name: Preserve sanitized pmbootstrap diagnostics
+        if: always()
+        env:
+          WHYRED_INITIAL_PASSWORD: ${{ secrets.WHYRED_INITIAL_PASSWORD || '1234' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "${DEBUG_DIR}"
+          python3 - "${WHYRED_INITIAL_PASSWORD}" "${PMB_WORK}/log.txt" "${PMB_INIT_LOG}" "${DEBUG_DIR}" <<'PY'
+          import pathlib
+          import sys
+
+          secret, work_log, init_log, output = sys.argv[1:]
+          output_dir = pathlib.Path(output)
+          for source, name in ((pathlib.Path(work_log), "pmbootstrap-log.txt"),
+                               (pathlib.Path(init_log), "pmbootstrap-init.txt")):
+              if source.is_file():
+                  content = source.read_text(encoding="utf-8", errors="replace")
+                  if secret:
+                      content = content.replace(secret, "[REDACTED]")
+                  (output_dir / name).write_text(content, encoding="utf-8")
+          PY
+
+      - name: Upload sanitized pmbootstrap diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: whyred-pmbootstrap-diagnostics-${{ github.run_id }}
+          path: ${{ runner.temp }}/whyred-pmbootstrap-debug/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Upload Nura headless firmware
         uses: actions/upload-artifact@v4
         with:
