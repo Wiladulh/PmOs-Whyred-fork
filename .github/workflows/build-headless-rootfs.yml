@@ -152,7 +152,7 @@ jobs:
           [pmbootstrap]
           device = xiaomi-whyred
           user = giebux
-          ui = console
+          ui = none
           service_manager = systemd
           timezone = Asia/Jakarta
           locale = en_US.UTF-8
@@ -167,7 +167,7 @@ jobs:
             pmbootstrap -c "$PMB_CONFIG" -w "$PMB_WORK" -j 2 config "$1"
           }
           [[ "$(pmb_config device)" == "xiaomi-whyred" ]]
-          [[ "$(pmb_config ui)" == "console" ]]
+          [[ "$(pmb_config ui)" == "none" ]]
           [[ "$(pmb_config service_manager)" == "systemd" ]]
           [[ "$(pmb_config user)" == "giebux" ]]
           [[ "$(pmb_config ssh_keys)" == "True" ]]
@@ -195,7 +195,7 @@ jobs:
           pmb apkbuild_parse whyred-headless
           pmb build --arch=aarch64 whyred-headless
 
-      - name: Build console-only rootfs with SSH access
+      - name: Build headless rootfs with SSH access
         shell: bash
         run: |
           set -euo pipefail
