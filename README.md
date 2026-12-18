@@ -8,7 +8,7 @@ Build a headless Nura/postmarketOS image for the Xiaomi Redmi Note 5 Pro (\x60wh
 - **Device source of truth:** Nura's \x60device-xiaomi-whyred\x60 package and its declared dependencies.
 - **Kernel stack:** Nura supplies the kernel package, DTB, modules, initramfs, firmware and boot-image generation. No separate kernel artifact, manual module injection, custom boot-image packer, local kernel patch or fixed kernel version is used.
 - **System:** \x60ui=none\x60, \x60systemd\x60, SSH, NetworkManager, Wi-Fi tools and BlueZ. No graphical desktop is installed.
-- **USB:** use Nura's device USB gadget configuration. The workflow checks the official deviceinfo USB function, optional UDC and host MAC, kernel module list, installed module file and initramfs module list. These build-time checks do not prove physical USB enumeration or SSH connectivity.
+- **USB:** the workflow checks Nura's deviceinfo USB function, optional UDC and host MAC, kernel module list, installed module file and initramfs module list. The aarch64 user-space profile that automatically enables USB networking is not verified; first-boot USB SSH is therefore not guaranteed.
 - **LTE:** intentionally excluded from the baseline until the modem stack is verified end-to-end.
 - **Reproducibility:** every artifact records the exact pmbootstrap commit, pmaports commit and installed device/kernel package versions.
 
@@ -45,7 +45,7 @@ The workflow uses [Wiladulh/github-actions-library](https://github.com/Wiladulh/
 - NetworkManager and Bluetooth services are enabled.
 - No GUI is installed. Display/touch drivers may still exist in the official Nura kernel package; this project does not fork or strip the upstream kernel.
 
-USB networking and SSH must still be verified on the actual phone. If the official device package does not provide the required USB gadget path, the workflow must fail rather than silently publish an image that cannot be reached over USB.
+USB networking and SSH must still be verified on the actual phone. The current workflow does not certify first-boot USB SSH; this remains a release blocker for the intended headless-server use case.
 
 ## Flashing safety
 
