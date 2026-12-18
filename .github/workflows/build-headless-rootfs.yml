@@ -114,7 +114,12 @@ jobs:
           EOF
 
           rm -rf "${PMB_WORK}"
-          mkdir -p "${PMB_WORK}"
+          mkdir -p "${PMB_WORK}/cache_git"
+          if ! git clone --depth=1 --branch main https://gitlab.nura.eco/nura/pmaports.git "${PMB_WORK}/cache_git/pmaports"; then
+            rm -rf "${PMB_WORK}/cache_git/pmaports"
+            echo "::warning::Primary Nura pmaports clone failed; retrying via the legacy GitLab URL documented in Nura's repository documentation."
+            git clone --depth=1 --branch main https://gitlab.postmarketos.org/postmarketOS/pmaports.git "${PMB_WORK}/cache_git/pmaports"
+          fi
           : > "${PMB_INIT_LOG}"
           export PMB_INIT_LOG
           # -y means "yes to every prompt"; it overrides the configured false value.
