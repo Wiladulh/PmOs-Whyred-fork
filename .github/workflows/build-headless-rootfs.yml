@@ -150,6 +150,12 @@ jobs:
           USB_FUNCTION="${USB_FUNCTION:-ncm.usb0}"
           USB_UDC="$(deviceinfo_value deviceinfo_usb_network_udc)"
           USB_HOST_ADDR="$(deviceinfo_value deviceinfo_usb_network_host_addr)"
+          USB_GADGET_DISABLED="$(deviceinfo_value deviceinfo_disable_usb_gadget)"
+          USB_DHCP_DISABLED="$(deviceinfo_value deviceinfo_disable_dhcpd)"
+          if [[ "${USB_GADGET_DISABLED,,}" == "true" || "${USB_DHCP_DISABLED,,}" == "true" ]]; then
+            echo "::error::Nura deviceinfo disables USB gadget networking or its initramfs DHCP server."
+            exit 1
+          fi
           if [[ -n "${USB_UDC}" && ! "${USB_UDC}" =~ ^[A-Za-z0-9_.:-]+$ ]]; then
             echo "::error::Invalid deviceinfo_usb_network_udc value."
             exit 1
@@ -208,7 +214,7 @@ jobs:
           set -euo pipefail
           echo "::add-mask::${WHYRED_INITIAL_PASSWORD}"
           pmbootstrap -c "${PMB_CONFIG}" -p "${PMB_WORK}/cache_git/pmaports" -w "${PMB_WORK}" -j 2 -y install \
-            --add networkmanager,networkmanager-cli,networkmanager-tui,networkmanager-wifi,networkmanager-systemd,postmarketos-base-ui-wifi-iwd,iwd-systemd,bluez,bluez-systemd,openssh-server-pam,openssh-server-pam-systemd,iproute2,usbutils,ethtool,i2c-tools,util-linux \
+            --add networkmanager,networkmanager-cli,networkmanager-tui,networkmanager-wifi,networkmanager-systemd,postmarketos-base-ui-wifi-iwd,iwd-systemd,postmarketos-usb-moded-default-profile-developer,postmarketos-usb-moded-systemd,bluez,bluez-systemd,openssh-server-pam,openssh-server-pam-systemd,iproute2,usbutils,ethtool,i2c-tools,util-linux \
             --password "${WHYRED_INITIAL_PASSWORD}" \
             --sparse
 
@@ -220,6 +226,13 @@ jobs:
 
           sudo systemctl --root="${ROOTFS_DIR}" enable NetworkManager.service
           sudo systemctl --root="${ROOTFS_DIR}" enable iwd.service
+
+          USB_SIGNALLER_UNIT="$(find "${ROOTFS_DIR}/usr/lib/systemd/system" "${ROOTFS_DIR}/lib/systemd/system" -maxdepth 1 -type f -name '*usb-signaller*.service' -printf '%f\n' 2>/dev/null | head -n1)"
+          [[ -n "${USB_SIGNALLER_UNIT}" ]] || {
+            echo "::error::Nura usb-signaller systemd service is missing from the rootfs."
+            exit 1
+          }
+          sudo systemctl --root="${ROOTFS_DIR}" enable "${USB_SIGNALLER_UNIT}"
           sudo systemctl --root="${ROOTFS_DIR}" enable bluetooth.service
 
           APKDB="${ROOTFS_DIR}/lib/apk/db/installed"
@@ -227,7 +240,7 @@ jobs:
             echo "::error::APK installed database not found."
             exit 1
           }
-          for package in device-xiaomi-whyred linux-postmarketos-qcom-sdm660 soc-qcom-sdm660 soc-qcom-sdm660-rproc firmware-xiaomi-whyred firmware-qcom-adreno-a530 msm-firmware-loader networkmanager networkmanager-cli networkmanager-tui networkmanager-wifi networkmanager-systemd postmarketos-base-ui-wifi-iwd iwd iwd-systemd bluez bluez-systemd openssh-server-pam openssh-server-pam-systemd; do
+          for package in device-xiaomi-whyred linux-postmarketos-qcom-sdm660 soc-qcom-sdm660 soc-qcom-sdm660-rproc firmware-xiaomi-whyred firmware-qcom-adreno-a530 msm-firmware-loader networkmanager networkmanager-cli networkmanager-tui networkmanager-wifi networkmanager-systemd postmarketos-base-ui-wifi-iwd iwd iwd-systemd postmarketos-usb-moded-default-profile-developer postmarketos-usb-moded-systemd usb-signaller usb-moded-notify umtprd bluez bluez-systemd openssh-server-pam openssh-server-pam-systemd; do
             grep -Fqx "P:${package}" "${APKDB}" || {
               echo "::error::Required Nura package missing from rootfs: ${package}"
               exit 1
@@ -242,6 +255,12 @@ jobs:
           [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/sshd.service" ]]
           [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/NetworkManager.service" ]]
           [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/iwd.service" ]]
+          [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system-generators/umtprd-config-generator" ]]
+          USB_SIGNALLER_CONFIG="${ROOTFS_DIR}/usr/lib/usb-signaller/usb-signaller.toml"
+          [[ -s "${USB_SIGNALLER_CONFIG}" ]]
+          grep -Eiq 'developer' "${USB_SIGNALLER_CONFIG}"
+          grep -Eiq 'ncm|network' "${USB_SIGNALLER_CONFIG}"
+          find "${ROOTFS_DIR}/usr" -type f -name unudhcpd -print -quit | grep -q .
           [[ -s "${ROOTFS_DIR}/usr/lib/NetworkManager/conf.d/50-iwd.conf" ]]
           [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/bluetooth.service" ]]
           [[ -L "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/sshd.service" ]]
@@ -330,7 +349,9 @@ jobs:
           usb_network_module=${usb_module}
           usb_network_udc=${usb_udc}
           usb_network_host_addr=${usb_host_addr}
-          usb_network_userspace_profile=not_verified_for_aarch64
+          usb_network_userspace_profile=developer
+          usb_network_manager=usb-signaller
+          usb_network_dhcp=unudhcpd
           username=giebux
           ssh_authentication=password
           custom_kernel=false
