@@ -465,6 +465,21 @@ jobs:
           cp "${deviceinfo_file}" "${OUT_DIR}/NURA-DEVICEINFO.txt"
           cp "${modules_initfs_file}" "${OUT_DIR}/NURA-MODULES-INITFS.txt"
           cp "${ROOTFS_DIR}/etc/modprobe.d/whyred-headless.conf" "${OUT_DIR}/WHYRED-HEADLESS-MODULE-BLACKLIST.txt"
+          cp "${NFT_CONFIG_PATH}" "${OUT_DIR}/NURA-NFTABLES-MAIN-CONFIG.txt"
+          cp "${DHCP_RULE}" "${OUT_DIR}/NURA-NFTABLES-USB-DHCP-RULE.txt"
+          cp "${USB_RULE}" "${OUT_DIR}/NURA-NFTABLES-USB-INTERFACE-RULE.txt"
+          cp "${SSH_RULE}" "${OUT_DIR}/NURA-NFTABLES-SSH-RULE.txt"
+          cp "${SSH_CONFIG}" "${OUT_DIR}/NURA-SSHD-CONFIG.txt"
+          {
+            for unit in sshd.service usb-signaller.service usb-signaller-developer-mode.service usb-moded-developer-mode.service unudhcpd@.service nftables.service; do
+              unit_file="${SYSTEMD_UNIT_DIR}/${unit}"
+              if [[ -s "${unit_file}" ]]; then
+                printf '\n===== %s =====\n' "${unit}"
+                cat "${unit_file}"
+              fi
+            done
+          } > "${OUT_DIR}/NURA-USB-SSH-SYSTEMD-UNITS.txt"
+          cp "${USB_SIGNALLER_CONFIG}" "${OUT_DIR}/NURA-USB-SIGNALLER-PROFILE.toml"
           pmbootstrap -c "${PMB_CONFIG}" -p "${PMB_WORK}/cache_git/pmaports" -w "${PMB_WORK}" -j 2 export --no-install "${EXPORT_DIR}"
 
           [[ -s "${EXPORT_DIR}/boot.img" ]] || {
