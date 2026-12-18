@@ -328,7 +328,7 @@ jobs:
           [[ -L "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/iwd.service" ]]
           [[ -L "${ROOTFS_DIR}/etc/systemd/system/bluetooth.target.wants/bluetooth.service" ]]
 
-          if ! awk -F: '$1 == "giebux" && $2 !~ /^(!|\*|$)/ { found=1 } END { exit !found }' "${ROOTFS_DIR}/etc/shadow"; then
+          if ! sudo awk -F: '$1 == "giebux" && $2 !~ /^(!|\*|$)/ { found=1 } END { exit !found }' "${ROOTFS_DIR}/etc/shadow"; then
             echo "::error::The configured user does not have an active password hash."
             exit 1
           fi
