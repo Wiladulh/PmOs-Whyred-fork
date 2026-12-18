@@ -109,9 +109,16 @@ import re
 import sys
 
 source = pathlib.Path(sys.argv[1]).read_text()
-usb_controller = re.search(r'&usb3_dwc3\s*\{([^}]*)\}', source, re.S)
-usb_phy = re.search(r'&usb3\s*\{([^}]*)\}', source, re.S)
-if not usb_controller or not re.search(r'(?m)^\s*dr_mode\s*=\s*"peripheral";\s* "${DEVICEINFO}" "${MODULES_INITFS_FILE}" "${DEVICE_APKBUILD}" "${WHYRED_PANEL_VARIANT}" <<'PY'
+usb_controller = re.search(r"&usb3_dwc3\s*\{([^}]*)\}", source, re.S)
+usb_phy = re.search(r"&usb3\s*\{([^}]*)\}", source, re.S)
+if not usb_controller or not re.search(r"(?m)^\s*dr_mode\s*=\s*\"peripheral\";\s*$", usb_controller.group(1)):
+    raise SystemExit("Whyred DTB source does not configure DWC3 in USB peripheral/gadget mode")
+if not usb_phy or not re.search(r"(?m)^\s*status\s*=\s*\"okay\";\s*$", usb_phy.group(1)):
+    raise SystemExit("Whyred DTB source does not enable the USB3 controller")
+print("Verified Whyred DTB source: USB3 enabled, DWC3 peripheral mode")
+PY
+
+python3 - "${DEVICEINFO}" "${MODULES_INITFS_FILE}" "${DEVICE_APKBUILD}" "${WHYRED_PANEL_VARIANT}" <<'PY'
 import pathlib
 import re
 import sys
