@@ -2,7 +2,7 @@
 # Provides a console-only, network-recoverable headless system.
 pkgname=whyred-headless
 pkgver=1.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Headless system profile for Xiaomi Redmi Note 5 Pro"
 url="https://github.com/Wiladulh/PmOs-Whyred-fork"
 arch="noarch"
@@ -32,7 +32,8 @@ depends="
 	networkmanager-wwan
 	modemmanager
 	modemmanager-systemd
-	soc-qcom
+	soc-qcom-sdm660
+	soc-qcom-sdm660-rproc
 	81voltd
 	msm-modem
 	msm-modem-uim-selection
@@ -94,7 +95,6 @@ package() {
 	ln -s ../diag-router.service "$sd"/multi-user.target.wants/diag-router.service
 	ln -s ../msm-modem-uim-selection.service "$sd"/multi-user.target.wants/msm-modem-uim-selection.service
 	ln -s ../rmtfs.service "$sd"/multi-user.target.wants/rmtfs.service
-	ln -s ../rmtfs-dir.service "$sd"/multi-user.target.wants/rmtfs-dir.service
 	ln -s ../tqftpserv.service "$sd"/multi-user.target.wants/tqftpserv.service
 }
 
