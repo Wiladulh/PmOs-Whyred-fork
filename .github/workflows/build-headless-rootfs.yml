@@ -1,6 +1,11 @@
 name: Build Whyred headless image from Nura
 
 on:
+  push:
+    branches:
+      - feature/headless-firmware
+    paths:
+      - .github/workflows/build-headless-rootfs.yml
   workflow_dispatch:
 
 permissions:
