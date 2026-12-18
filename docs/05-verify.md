@@ -1,3 +1,5 @@
+> **LEGACY REFERENCE ONLY — NOT VALID FOR THE CURRENT NURA EDGE IMAGE.** These checks describe the retired custom 7.0.14 kernel, Landlock and manual boot-flash workflow. Do not use their expected kernel version, voltage, module or partition values to accept the current Nura image. Use [docs/08-install-from-miui.md](08-install-from-miui.md) and the Nura device-specific first-boot checks instead.
+
 # 验证与验收
 
 > 判据原则：**只看设备侧终态证据**。编译通过、`fastboot boot ... OKAY`、返回码 0、
