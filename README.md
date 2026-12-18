@@ -32,7 +32,7 @@ The package page's **Branch: main** means it is built from the edge pmaports bra
 3. Run it on \x60feature/headless-firmware\x60.
 4. Download the artifact named \x60whyred-nura-edge-headless-<commit>\x60.
 
-The build uses the current Nura pmbootstrap and current Nura edge pmaports at run time. It does not embed a personal SSH public key. The password secret is used to set the \x60giebux\x60 account password; protect the artifact because it contains the corresponding password hash.
+The build uses the current Nura pmbootstrap and current Nura edge pmaports at run time. It does not embed a personal SSH public key. The repository secret WHYRED_INITIAL_PASSWORD sets the giebux account password. If it is absent, the workflow deliberately uses the requested bootstrap fallback password 1234; change it immediately after first SSH login. Protect the artifact because it contains the corresponding password hash.
 
 The workflow uses [Wiladulh/github-actions-library](https://github.com/Wiladulh/github-actions-library)'s universal cache only for source downloads. A cache miss must not affect correctness.
 
