@@ -91,12 +91,20 @@ jobs:
           build_pkgs_on_install = False
           EOF
 
-          APORTS_EXPECTED="${PMB_WORK}/cache_git/pmaports"
-          mkdir -p "$(dirname "${APORTS_EXPECTED}")"
-          if [[ ! -d "${APORTS_EXPECTED}/.git" ]]; then
-            git clone --depth=1 --branch main https://gitlab.nura.eco/nura/pmaports.git "${APORTS_EXPECTED}"
-          fi
-          [[ "$(git -C "${APORTS_EXPECTED}" branch --show-current)" == "main" ]]
+          rm -rf "${PMB_WORK}"
+          mkdir -p "${PMB_WORK}"
+          printf '\\n' | pmbootstrap -c "${PMB_CONFIG}" -w "${PMB_WORK}" -j 2 -y init --shallow-initial-clone
+
+          APORTS_EXPECTED="$(pmbootstrap -c "${PMB_CONFIG}" -w "${PMB_WORK}" config aports)"
+          [[ -d "${APORTS_EXPECTED}/.git" ]] || {
+            echo "::error::pmbootstrap init did not create the configured Nura pmaports checkout."
+            exit 1
+          }
+          channel_branch="$(git -C "${APORTS_EXPECTED}" branch --show-current)"
+          [[ "${channel_branch}" == "main" ]] || {
+            echo "::error::Expected Nura edge (pmaports branch main), got ${channel_branch}."
+            exit 1
+          }
 
           APORTS="${APORTS_EXPECTED}"
           pmbootstrap -c "${PMB_CONFIG}" -p "${APORTS}" -w "${PMB_WORK}" -j 2 status
