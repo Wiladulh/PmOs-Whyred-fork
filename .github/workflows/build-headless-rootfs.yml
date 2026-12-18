@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   group: whyred-nura-headless-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 180
     steps:
       - name: Check out build definition
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Initialize runner-local paths
         shell: bash
@@ -91,12 +91,12 @@ jobs:
           expect <<'EXPECT'
           log_file -a $env(PMB_INIT_LOG)
           match_max 100000
-          set timeout 900
+          set timeout 120
           spawn pmbootstrap -c $env(PMB_CONFIG) -w $env(PMB_WORK) -j 2 -y init --shallow-initial-clone
           expect {
-            -re {Work path \[[^\r\n]*\]:[ \t]*} { send -- "\r"; exp_continue }
-            -re {pmaports path \[[^\r\n]*\]:[ \t]*} { send -- "\r"; exp_continue }
-            -re {Channel \[edge\]:[ \t]*} { send -- "edge\r"; exp_continue }
+            -re {Work path[^\r\n]*:[ \t]*} { send -- "\r"; exp_continue }
+            -re {pmaports path[^\r\n]*:[ \t]*} { send -- "\r"; exp_continue }
+            -re {Channel[^\r\n]*:[ \t]*} { send -- "edge\r"; exp_continue }
             eof {
               set result [wait]
               if {[lindex $result 3] != 0} { exit [lindex $result 3] }
@@ -208,7 +208,7 @@ jobs:
           set -euo pipefail
           echo "::add-mask::${WHYRED_INITIAL_PASSWORD}"
           pmbootstrap -c "${PMB_CONFIG}" -p "${PMB_WORK}/cache_git/pmaports" -w "${PMB_WORK}" -j 2 -y install \
-            --add networkmanager,networkmanager-cli,networkmanager-tui,networkmanager-wifi,networkmanager-systemd,bluez,bluez-systemd,openssh-server-pam,openssh-server-pam-systemd,iproute2,usbutils,ethtool,i2c-tools,util-linux \
+            --add networkmanager,networkmanager-cli,networkmanager-tui,networkmanager-wifi,networkmanager-systemd,postmarketos-base-ui-wifi-iwd,iwd-systemd,bluez,bluez-systemd,openssh-server-pam,openssh-server-pam-systemd,iproute2,usbutils,ethtool,i2c-tools,util-linux \
             --password "${WHYRED_INITIAL_PASSWORD}" \
             --sparse
 
@@ -219,6 +219,7 @@ jobs:
           }
 
           sudo systemctl --root="${ROOTFS_DIR}" enable NetworkManager.service
+          sudo systemctl --root="${ROOTFS_DIR}" enable iwd.service
           sudo systemctl --root="${ROOTFS_DIR}" enable bluetooth.service
 
           APKDB="${ROOTFS_DIR}/lib/apk/db/installed"
@@ -226,7 +227,7 @@ jobs:
             echo "::error::APK installed database not found."
             exit 1
           }
-          for package in device-xiaomi-whyred linux-postmarketos-qcom-sdm660 firmware-xiaomi-whyred firmware-qcom-adreno-a530 msm-firmware-loader networkmanager networkmanager-cli networkmanager-tui networkmanager-wifi networkmanager-systemd bluez bluez-systemd openssh-server-pam openssh-server-pam-systemd; do
+          for package in device-xiaomi-whyred linux-postmarketos-qcom-sdm660 firmware-xiaomi-whyred firmware-qcom-adreno-a530 msm-firmware-loader networkmanager networkmanager-cli networkmanager-tui networkmanager-wifi networkmanager-systemd postmarketos-base-ui-wifi-iwd iwd iwd-systemd bluez bluez-systemd openssh-server-pam openssh-server-pam-systemd; do
             grep -Fqx "P:${package}" "${APKDB}" || {
               echo "::error::Required Nura package missing from rootfs: ${package}"
               exit 1
@@ -240,9 +241,12 @@ jobs:
 
           [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/sshd.service" ]]
           [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/NetworkManager.service" ]]
+          [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/iwd.service" ]]
+          [[ -s "${ROOTFS_DIR}/usr/lib/NetworkManager/conf.d/50-iwd.conf" ]]
           [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/bluetooth.service" ]]
           [[ -L "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/sshd.service" ]]
           [[ -L "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/NetworkManager.service" ]]
+          [[ -L "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/iwd.service" ]]
           [[ -L "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/bluetooth.service" ]]
 
           if ! awk -F: '$1 == "giebux" && $2 !~ /^(!|\*|$)/ { found=1 } END { exit !found }' "${ROOTFS_DIR}/etc/shadow"; then
@@ -405,7 +409,7 @@ jobs:
 
       - name: Upload sanitized pmbootstrap diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: whyred-pmbootstrap-diagnostics-${{ github.run_id }}
           path: ${{ runner.temp }}/whyred-pmbootstrap-debug/
@@ -413,7 +417,7 @@ jobs:
           retention-days: 7
 
       - name: Upload Nura headless firmware
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: whyred-nura-edge-headless-${{ github.sha }}
           path: out/whyred-nura-headless/
