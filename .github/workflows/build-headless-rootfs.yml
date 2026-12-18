@@ -195,7 +195,7 @@ jobs:
           pmb apkbuild_parse whyred-headless
           pmb build --arch=aarch64 whyred-headless
 
-      - name: Build headless rootfs with SSH access
+      - name: Build rootfs, inject custom modules, and create image
         shell: bash
         run: |
           set -euo pipefail
@@ -204,6 +204,23 @@ jobs:
           }
           password="$(openssl rand -hex 24)"
           echo "::add-mask::$password"
+
+          # Create the rootfs chroot first, without freezing it into an image.
+          pmb -y install --add whyred-headless --password "$password" --no-image
+
+          ROOTFS_DIR="$PMB_WORK/chroot_rootfs_xiaomi-whyred"
+          MODULE_RELEASE="7.0.14-sdm660"
+          ARTIFACT_MODULE_TREE="$RUNNER_TEMP/kernel-artifact/modules/lib/modules/$MODULE_RELEASE"
+          ROOTFS_MODULE_TREE="$ROOTFS_DIR/lib/modules/$MODULE_RELEASE"
+          test -d "$ROOTFS_DIR"
+          test -s "$ARTIFACT_MODULE_TREE/modules.order"
+          rm -rf "$ROOTFS_MODULE_TREE"
+          mkdir -p "$ROOTFS_DIR/lib/modules"
+          cp -a "$ARTIFACT_MODULE_TREE" "$ROOTFS_DIR/lib/modules/"
+
+          # Re-run install to copy the now-correct rootfs into the flash image.
+          # The existing rootfs chroot is retained; installed packages are not
+          # reinstalled, so the injected custom modules remain in place.
           pmb -y install --add whyred-headless --password "$password" --sparse
           unset password
 
@@ -222,15 +239,13 @@ jobs:
           test -n "$MODULE_SIGNER"
           test -d "$ROOTFS_DIR"
           test -s "$ARTIFACT_MODULE_TREE/modules.order"
-          rm -rf "$ROOTFS_MODULE_TREE"
-          mkdir -p "$ROOTFS_DIR/lib/modules"
-          cp -a "$ARTIFACT_MODULE_TREE" "$ROOTFS_DIR/lib/modules/"
           scripts/verify/verify-headless-rootfs.sh "$ROOTFS_DIR" "$MODULE_SIGNER"
+          # pmbootstrap copies SSH keys into the generated image, not the rootfs chroot.
+          pmb chroot --image -- /bin/sh -c 'test -s /home/giebux/.ssh/authorized_keys && grep -qE "^(ssh-ed25519|ssh-rsa|ecdsa-sha2-)" /home/giebux/.ssh/authorized_keys'
 
           rm -rf "$EXPORT_DIR" "$OUT_DIR"
           mkdir -p "$EXPORT_DIR" "$OUT_DIR/kernel"
-          # Build initramfs from the custom module tree, then export without reinstalling it.
-          pmb initfs build
+          # install already rebuilt initramfs and generated the image from the injected rootfs.
           pmb export --no-install "$EXPORT_DIR"
 
           BOOT_TEMPLATE="$EXPORT_DIR/boot.img"
