@@ -1,3 +1,5 @@
+> **DEPRECATED — DO NOT USE FOR THE CURRENT NURA EDGE IMAGE.** This document describes the previous custom-kernel workflow. Follow [docs/08-install-from-miui.md](08-install-from-miui.md) instead. Do not flash its artifacts or run its commands against the current Nura image.
+
 # 路线 B：从源码编译
 
 > 目标：从上游源码出发，得到与 `releases/boot-7.0.14-sdm660-landlock.img`（md5 `bb539434…`）
