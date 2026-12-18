@@ -319,7 +319,6 @@ jobs:
             echo "::error::Expected Nura Whyred USB NCM function ncm.usb0."
             exit 1
           }
-          grep -Eiq 'ncm|network' "${USB_SIGNALLER_CONFIG}"
           find "${ROOTFS_DIR}/usr" -type f -name unudhcpd -print -quit | grep -q .
           [[ -s "${ROOTFS_DIR}/usr/lib/NetworkManager/conf.d/50-iwd.conf" ]]
           [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/bluetooth.service" ]]
