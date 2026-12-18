@@ -196,6 +196,7 @@ jobs:
           printf 'usb_udc=%s\n' "${USB_UDC}" >> "${GITHUB_ENV}"
           printf 'usb_host_addr=%s\n' "${USB_HOST_ADDR}" >> "${GITHUB_ENV}"
           printf 'modules_initfs_file=%s\n' "${MODULES_INITFS_FILE}" >> "${GITHUB_ENV}"
+          printf 'deviceinfo_file=%s\n' "${DEVICEINFO}" >> "${GITHUB_ENV}"
 
       - name: Restore verified Nura source downloads
         uses: Wiladulh/github-actions-library/actions/universal@v1
@@ -325,6 +326,8 @@ jobs:
 
           rm -rf "${EXPORT_DIR}" "${OUT_DIR}"
           mkdir -p "${EXPORT_DIR}" "${OUT_DIR}"
+          cp "${deviceinfo_file}" "${OUT_DIR}/NURA-DEVICEINFO.txt"
+          cp "${modules_initfs_file}" "${OUT_DIR}/NURA-MODULES-INITFS.txt"
           pmbootstrap -c "${PMB_CONFIG}" -p "${PMB_WORK}/cache_git/pmaports" -w "${PMB_WORK}" -j 2 export --no-install "${EXPORT_DIR}"
 
           [[ -s "${EXPORT_DIR}/boot.img" ]] || {
@@ -392,6 +395,8 @@ jobs:
             boot.img             Nura-generated Android boot image
             xiaomi-whyred.img    Nura-generated root filesystem image
             FIRMWARE-MANIFEST.txt  Exact Nura source and package provenance
+            NURA-DEVICEINFO.txt    Official Whyred deviceinfo used for USB setup
+            NURA-MODULES-INITFS.txt Official Whyred initramfs module list
             SHA256SUMS             Integrity hashes
 
           Headless access:
