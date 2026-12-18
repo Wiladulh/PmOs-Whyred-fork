@@ -252,6 +252,7 @@ jobs:
           sudo install -d "${ROOTFS_DIR}/etc/modprobe.d"
           sudo tee "${ROOTFS_DIR}/etc/modprobe.d/whyred-headless.conf" >/dev/null <<'EOF'
           # Display panel and RMI4 touchscreen are intentionally disabled.
+          blacklist panel_tianma_td4310
           blacklist panel_synaptics_td4310
           blacklist rmi_core
           blacklist rmi_i2c
@@ -348,6 +349,24 @@ jobs:
           [[ -n "${MODULE_RELEASE}" ]]
           MODULE_TREE="${MODULE_ROOT}/${MODULE_RELEASE}"
           [[ -s "${MODULE_TREE}/modules.order" && -s "${MODULE_TREE}/modules.builtin" ]]
+
+          BLACKLIST_FILE="${ROOTFS_DIR}/etc/modprobe.d/whyred-headless.conf"
+          for module in panel_tianma_td4310 panel_synaptics_td4310 rmi_core rmi_i2c; do
+            grep -Fqx "blacklist ${module}" "${BLACKLIST_FILE}" || {
+              echo "::error::Headless rootfs blacklist is missing ${module}."
+              exit 1
+            }
+            module_file="$(find "${MODULE_TREE}" -type f \\( -name "${module}.ko" -o -name "${module}.ko.zst" -o -name "${module}.ko.xz" -o -name "${module}.ko.gz" \\) -print -quit)"
+            [[ -n "${module_file}" ]] || {
+              echo "::error::Expected display/touchscreen module is absent from the installed kernel tree: ${module}"
+              exit 1
+            }
+            actual_module_name="$(modinfo -F name "${module_file}")"
+            [[ "${actual_module_name}" == "${module}" ]] || {
+              echo "::error::Module filename/name mismatch: expected ${module}, got ${actual_module_name}."
+              exit 1
+            }
+          done
           if ! grep -Eq "(^|/)${USB_MODULE}\.ko(\.|$)" "${MODULE_TREE}/modules.order" && \
              ! grep -Eq "(^|/)${USB_MODULE}\.ko$" "${MODULE_TREE}/modules.builtin"; then
             echo "::error::Nura kernel does not expose the USB gadget module required by ${USB_FUNCTION}."
