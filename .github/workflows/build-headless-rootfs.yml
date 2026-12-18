@@ -311,7 +311,15 @@ jobs:
           [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/unudhcpd@.service" ]]
           USB_SIGNALLER_CONFIG="${ROOTFS_DIR}/usr/lib/usb-signaller/usb-signaller.toml"
           [[ -s "${USB_SIGNALLER_CONFIG}" ]]
-          grep -Eq '^[[:space:]]*default_mode[[:space:]]*=[[:space:]]*"developer_mode"[[:space:]]*          [[ -s "${ROOTFS_DIR}/usr/lib/NetworkManager/conf.d/50-iwd.conf" ]]
+          grep -Eq '^[[:space:]]*default_mode[[:space:]]*=[[:space:]]*"developer_mode"[[:space:]]*$' "${USB_SIGNALLER_CONFIG}" || {
+            echo "::error::Nura USB Signaller profile is not configured for developer mode."
+            exit 1
+          }
+          [[ "${USB_FUNCTION}" == "ncm.usb0" ]] || {
+            echo "::error::Expected Nura Whyred USB NCM function ncm.usb0; got ${USB_FUNCTION}."
+            exit 1
+          }
+          find "${ROOTFS_DIR}/usr" -type f -name unudhcpd -print -quit | grep -q .
           [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/bluetooth.service" ]]
           [[ -L "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/sshd.service" ]]
           [[ -L "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/NetworkManager.service" ]]
