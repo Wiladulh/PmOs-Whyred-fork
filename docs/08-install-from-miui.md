@@ -49,7 +49,7 @@ nmtui
 
 or use \x60nmcli\x60.
 
-Do not assume USB networking or SSH is functional until tested on the phone. The workflow checks the upstream deviceinfo USB network function, optional UDC and host MAC, kernel module list, installed module file and initramfs module list. These checks do not prove USB enumeration or SSH connectivity; only a physical first-boot test can establish end-to-end connectivity.
+Do not assume USB networking or SSH is functional until tested on the phone. The workflow checks the upstream deviceinfo USB network function, optional UDC and host MAC, kernel module list, installed module file and initramfs module list. It also runs Nura's `pmbootstrap kconfig check --categories nftables` against the selected kernel config before installation, because pmbootstrap enables the firewall by default and a kernel without the required nftables options must not be treated as firewall-protected. These checks do not prove USB enumeration or SSH connectivity; only a physical first-boot test can establish end-to-end connectivity.
 
 ## 3. Before any flash
 
