@@ -225,11 +225,11 @@ jobs:
       - name: Build Nura rootfs and device boot image
         env:
           WHYRED_INITIAL_PASSWORD: ${{ secrets.WHYRED_INITIAL_PASSWORD || '1234' }}
-          USB_FUNCTION: ${{ env.usb_function }}
-          USB_MODULE: ${{ env.usb_module }}
         shell: bash
         run: |
           set -euo pipefail
+          USB_FUNCTION="${usb_function:?usb_function was not exported by the configuration step}"
+          USB_MODULE="${usb_module:?usb_module was not exported by the configuration step}"
           echo "::add-mask::${WHYRED_INITIAL_PASSWORD}"
           BUILD_PKGS_ON_INSTALL="$(pmbootstrap -c "${PMB_CONFIG}" -p "${PMB_WORK}/cache_git/pmaports" -w "${PMB_WORK}" -j 2 config build_pkgs_on_install)"
           [[ "${BUILD_PKGS_ON_INSTALL,,}" == "false" ]] || {
