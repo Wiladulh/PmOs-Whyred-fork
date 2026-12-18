@@ -55,22 +55,13 @@ jobs:
         run: |
           set -euo pipefail
           git clone --depth=1 https://gitlab.nura.eco/nura/pmbootstrap.git "${RUNNER_TEMP}/pmbootstrap"
-          mkdir -p "${HOME}/.local/bin" "${PMB_WORK}/cache_distfiles"
+          mkdir -p "${HOME}/.local/bin"
           ln -s "${RUNNER_TEMP}/pmbootstrap/pmbootstrap.py" "${HOME}/.local/bin/pmbootstrap"
           echo "${HOME}/.local/bin" >> "${GITHUB_PATH}"
           version="$(${HOME}/.local/bin/pmbootstrap --version)"
           commit="$(git -C "${RUNNER_TEMP}/pmbootstrap" rev-parse HEAD)"
           printf 'version=%s\ncommit=%s\n' "${version}" "${commit}" >> "${GITHUB_OUTPUT}"
           printf 'Nura pmbootstrap: %s (%s)\n' "${version}" "${commit}"
-
-      - name: Restore verified Nura source downloads
-        uses: Wiladulh/github-actions-library/actions/universal@v1
-        with:
-          name: whyred-nura-edge-distfiles
-          path: ${{ runner.temp }}/pmbootstrap-work/cache_distfiles
-          key: whyred-nura-edge-${{ runner.os }}-${{ runner.arch }}-distfiles-v1
-          restore-keys: |
-            whyred-nura-edge-${{ runner.os }}-${{ runner.arch }}-distfiles-
 
       - name: Configure Nura edge headless target
         shell: bash
@@ -93,7 +84,7 @@ jobs:
 
           rm -rf "${PMB_WORK}"
           mkdir -p "${PMB_WORK}"
-          printf '\n' | pmbootstrap -c "${PMB_CONFIG}" -w "${PMB_WORK}" -j 2 -y init --shallow-initial-clone
+          printf '\n\n' | pmbootstrap -c "${PMB_CONFIG}" -w "${PMB_WORK}" -j 2 -y init --shallow-initial-clone
 
           APORTS_EXPECTED="$(pmbootstrap -c "${PMB_CONFIG}" -w "${PMB_WORK}" config aports)"
           [[ -d "${APORTS_EXPECTED}/.git" ]] || {
@@ -163,6 +154,15 @@ jobs:
           printf 'usb_function=%s\n' "${USB_FUNCTION}" >> "${GITHUB_ENV}"
           printf 'usb_module=%s\n' "${USB_MODULE}" >> "${GITHUB_ENV}"
           printf 'modules_initfs_file=%s\n' "${MODULES_INITFS_FILE}" >> "${GITHUB_ENV}"
+
+      - name: Restore verified Nura source downloads
+        uses: Wiladulh/github-actions-library/actions/universal@v1
+        with:
+          name: whyred-nura-edge-distfiles
+          path: ${{ runner.temp }}/pmbootstrap-work/cache_distfiles
+          key: whyred-nura-edge-${{ runner.os }}-${{ runner.arch }}-distfiles-v1
+          restore-keys: |
+            whyred-nura-edge-${{ runner.os }}-${{ runner.arch }}-distfiles-
 
       - name: Build Nura rootfs and device boot image
         env:
