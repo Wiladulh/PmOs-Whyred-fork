@@ -614,8 +614,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          DEBUG_DIR="${DEBUG_DIR:-${RUNNER_TEMP:-/tmp}/whyred-pmbootstrap-debug}"
+          PMB_WORK="${PMB_WORK:-${RUNNER_TEMP:-/tmp}/pmbootstrap-work}"
+          PMB_INIT_LOG="${PMB_INIT_LOG:-${RUNNER_TEMP:-/tmp}/pmbootstrap-init-transcript.log}"
           mkdir -p "${DEBUG_DIR}"
-          python3 - "${WHYRED_INITIAL_PASSWORD}" "${PMB_WORK}/log.txt" "${PMB_INIT_LOG}" "${DEBUG_DIR}" <<'PY'
+          python3 - "${WHYRED_INITIAL_PASSWORD:-}" "${PMB_WORK}/log.txt" "${PMB_INIT_LOG}" "${DEBUG_DIR}" <<'PY'
           import pathlib
           import sys
 
