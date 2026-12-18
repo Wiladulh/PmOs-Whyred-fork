@@ -52,10 +52,10 @@ pmbootstrap init
 |---|---|
 | vendor | `xiaomi` |
 | device codename | `whyred` |
-| 用户界面 | `phosh`（做纯服务器可选 `console`） |
-| init 系统 | `systemd`（edge 分支） |
+| 用户界面 | `none`（headless，无 GUI） |
+| init 系统 | `systemd` |
 | 并行编译任务 | `2`（内存 8 GB 的 VM 上稳妥值） |
-| 时区 | `Asia/Shanghai` |
+| 时区 | `Asia/Jakarta` |
 
 > `edge` 分支的内核就是 **7.0.14**（wiki 页面上写的 6.14 是旧信息）。
 > 本项目的所有产物都绑定这个版本。
@@ -74,12 +74,17 @@ curl -fL -o ~/.local/var/pmbootstrap/cache_distfiles/linux-v7.0.14-sdm660.tar.gz
 sha512sum ~/.local/var/pmbootstrap/cache_distfiles/linux-v7.0.14-sdm660.tar.gz
 ```
 
-## 3. `pmbootstrap install`
+## 3. 配置 SSH 公钥并执行 `pmbootstrap install`
+
+当前 pmbootstrap 使用配置项注入 SSH 公钥，不再使用旧式 `install --files` 参数。官方配置说明：<https://docs.nura.eco/pmbootstrap/main/ssh-keys.html>
 
 ```bash
-# 顺便把主机的 SSH 公钥塞进 rootfs，省掉首次密码登录
-pmbootstrap install --files ~/.ssh/id_ed25519.pub:/home/<用户名>/.ssh/authorized_keys
+pmbootstrap config ssh_keys True
+pmbootstrap config ssh_key_glob "$HOME/.ssh/id_ed25519.pub"
+pmbootstrap install
 ```
+
+确保 `~/.ssh/id_ed25519.pub` 是公钥文件；不要将私钥放入镜像或仓库。
 
 - 约 30 分钟，瓶颈在 `qemu-user` 模拟 aarch64 解包 phosh 全套包。
 - 产物：`boot.img`（≈25 MB）+ `xiaomi-whyred.img`（sparse ≈1.9 GB）。
