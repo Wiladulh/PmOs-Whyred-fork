@@ -7,10 +7,12 @@ on:
         description: Successful build-headless-kernel workflow run ID
         required: true
         type: string
+        default: "50072534137"
       kernel_sha:
-        description: 64-character source commit SHA for that kernel artifact
+        description: 64-character GitHub commit SHA for that kernel workflow run and artifact
         required: true
         type: string
+        default: "62102a38b426e6c9ab3375f2a2db98080886d1e911953436b57f405aabe877e5"
 
 permissions:
   contents: read
