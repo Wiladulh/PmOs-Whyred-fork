@@ -7,6 +7,15 @@ on:
     paths:
       - .github/build-trigger
   workflow_dispatch:
+    inputs:
+      panel_variant:
+        description: "DTB panel variant for this headless build; this does not detect the physical panel."
+        type: choice
+        required: true
+        default: tianma
+        options:
+          - tianma
+          - shenchao
 
 permissions:
   contents: read
@@ -66,6 +75,8 @@ jobs:
           printf 'Nura pmbootstrap: %s (%s)\n' "${version}" "${commit}"
 
       - name: Configure Nura edge headless target
+        env:
+          WHYRED_PANEL_VARIANT: ${{ github.event.inputs.panel_variant || 'tianma' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -88,11 +99,10 @@ jobs:
           mkdir -p "${PMB_WORK}"
           : > "${PMB_INIT_LOG}"
           export PMB_INIT_LOG
-          # pmbootstrap -y only answers yes/no prompts. Feed empty lines to
-          # retain the defaults already seeded in PMB_CONFIG for every init
-          # question (including vendor/device), as used by pmbootstrap CI.
+          # -y means "yes to every prompt"; it overrides the configured false value.
+          # Blank answers preserve the config defaults instead.
           set +o pipefail
-          yes "" | pmbootstrap -c "$PMB_CONFIG" -w "$PMB_WORK" -j 2 -y init --shallow-initial-clone
+          yes "" | pmbootstrap -c "$PMB_CONFIG" -w "$PMB_WORK" -j 2 init --shallow-initial-clone
           set -o pipefail
 
           APORTS_EXPECTED="$(pmbootstrap -c "${PMB_CONFIG}" -w "${PMB_WORK}" config aports)"
@@ -116,6 +126,11 @@ jobs:
           [[ "$(pmb_config ui)" == "none" ]]
           [[ "$(pmb_config service_manager)" == "systemd" ]]
           [[ "$(pmb_config user)" == "giebux" ]]
+          BUILD_PKGS_ON_INSTALL="$(pmb_config build_pkgs_on_install)"
+          [[ "${BUILD_PKGS_ON_INSTALL,,}" == "false" ]] || {
+            echo "::error::pmbootstrap init changed build_pkgs_on_install; refusing an uncontrolled dependency rebuild."
+            exit 1
+          }
 
           APORTS="$(pmb_config aports)"
           [[ -d "${APORTS}/.git" ]]
@@ -172,11 +187,14 @@ jobs:
               ;;
           esac
 
-          MODULES_INITFS_FILE="$(find "${DEVICE_DIR}" -maxdepth 1 -type f -name 'modules-initfs*' -print -quit)"
-          [[ -n "${MODULES_INITFS_FILE}" && -s "${MODULES_INITFS_FILE}" ]] || {
-            echo "::error::Nura Whyred device package has no modules-initfs file; cannot verify USB networking at boot."
+          MODULES_INITFS_FILE="${DEVICE_DIR}/modules-initfs"
+          [[ -s "${MODULES_INITFS_FILE}" ]] || {
+            echo "::error::Nura Whyred base modules-initfs file is missing; refusing to guess a variant file."
             exit 1
           }
+
+          export APORTS DEVICEINFO
+          bash "${GITHUB_WORKSPACE}/scripts/prepare-whyred-headless.sh"
 
           printf 'device_category=%s\n' "${DEVICE_CATEGORY}" >> "${GITHUB_ENV}"
           printf 'pmaports_commit=%s\n' "${DEVICE_COMMIT}" >> "${GITHUB_ENV}"
@@ -213,6 +231,14 @@ jobs:
             echo "::error::pmbootstrap did not create the expected Whyred rootfs."
             exit 1
           }
+
+          install -d "${ROOTFS_DIR}/etc/modprobe.d"
+          cat > "${ROOTFS_DIR}/etc/modprobe.d/whyred-headless.conf" <<'EOF'
+          # Display panel and RMI4 touchscreen are intentionally disabled.
+          blacklist panel_synaptics_td4310
+          blacklist rmi_core
+          blacklist rmi_i2c
+          EOF
 
           sudo systemctl --root="${ROOTFS_DIR}" enable NetworkManager.service
           sudo systemctl --root="${ROOTFS_DIR}" enable iwd.service
@@ -317,6 +343,7 @@ jobs:
           mkdir -p "${EXPORT_DIR}" "${OUT_DIR}"
           cp "${deviceinfo_file}" "${OUT_DIR}/NURA-DEVICEINFO.txt"
           cp "${modules_initfs_file}" "${OUT_DIR}/NURA-MODULES-INITFS.txt"
+          cp "${ROOTFS_DIR}/etc/modprobe.d/whyred-headless.conf" "${OUT_DIR}/WHYRED-HEADLESS-MODULE-BLACKLIST.txt"
           pmbootstrap -c "${PMB_CONFIG}" -p "${PMB_WORK}/cache_git/pmaports" -w "${PMB_WORK}" -j 2 export --no-install "${EXPORT_DIR}"
 
           [[ -s "${EXPORT_DIR}/boot.img" ]] || {
@@ -341,6 +368,10 @@ jobs:
           PMB_COMMIT="$(git -C "${RUNNER_TEMP}/pmbootstrap" rev-parse HEAD)"
           KERNEL_VERSION="$(package_version linux-postmarketos-qcom-sdm660)"
           DEVICE_VERSION="$(package_version device-xiaomi-whyred)"
+          [[ "${DEVICE_VERSION}" == "${device_overlay_version}" ]] || {
+            echo "::error::Rootfs did not install the locally patched device package. Expected ${device_overlay_version}, got ${DEVICE_VERSION}."
+            exit 1
+          }
           cat > "${OUT_DIR}/FIRMWARE-MANIFEST.txt" <<EOF
           device=xiaomi-whyred
           profile=headless
@@ -349,6 +380,8 @@ jobs:
           nura_pmaports_commit=${pmaports_commit}
           nura_device_category_directory=${device_category}
           device_package_version=${DEVICE_VERSION}
+          headless_panel_dtb_variant=${whyred_panel_variant}
+          headless_overlay=display-and-touchscreen-modules-excluded
           kernel_package=linux-postmarketos-qcom-sdm660
           kernel_package_version=${KERNEL_VERSION}
           pmbootstrap_version=${PMB_VERSION}
