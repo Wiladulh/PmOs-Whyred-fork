@@ -1,3 +1,5 @@
+> **LEGACY REFERENCE ONLY — NOT AN INSTALLATION GUIDE FOR THE CURRENT NURA EDGE IMAGE.** The observations below describe the retired custom 7.0.14 kernel and manual flashing workflow. Do not apply its partition numbers, module operations, kernel assumptions or commands to the current Nura build. Follow [docs/08-install-from-miui.md](08-install-from-miui.md) for the active build path.
+
 # 经验教训与踩坑总结
 
 > 只列**最终结论与操作规则**，不复述调试经过。每条都在本机真实踩过，造成过返工或变砖风险。
