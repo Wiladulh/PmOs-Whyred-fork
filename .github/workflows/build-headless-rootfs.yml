@@ -202,6 +202,7 @@ jobs:
           }
 
           export APORTS DEVICEINFO
+          bash -n "${GITHUB_WORKSPACE}/scripts/prepare-whyred-headless.sh"
           bash "${GITHUB_WORKSPACE}/scripts/prepare-whyred-headless.sh"
 
           printf 'device_category=%s\n' "${DEVICE_CATEGORY}" >> "${GITHUB_ENV}"
