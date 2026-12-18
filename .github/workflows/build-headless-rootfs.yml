@@ -143,13 +143,28 @@ jobs:
           DEVICE_DIR="$(dirname "${DEVICEINFO}")"
           DEVICE_CATEGORY="$(basename "$(dirname "${DEVICE_DIR}")")"
           DEVICE_COMMIT="$(git -C "${APORTS}" rev-parse HEAD)"
-          USB_FUNCTION="$(sed -n 's/^deviceinfo_usb_network_function="\([^"]*\)".*/\1/p' "${DEVICEINFO}" | tail -n1)"
+          deviceinfo_value() {
+            sed -nE "s/^${1}=\"([^\"]*)\"[[:space:]]*$/\1/p" "${DEVICEINFO}" | tail -n1
+          }
+          USB_FUNCTION="$(deviceinfo_value deviceinfo_usb_network_function)"
           USB_FUNCTION="${USB_FUNCTION:-ncm.usb0}"
+          USB_UDC="$(deviceinfo_value deviceinfo_usb_network_udc)"
+          USB_HOST_ADDR="$(deviceinfo_value deviceinfo_usb_network_host_addr)"
+          if [[ -n "${USB_UDC}" && ! "${USB_UDC}" =~ ^[A-Za-z0-9_.:-]+$ ]]; then
+            echo "::error::Invalid deviceinfo_usb_network_udc value."
+            exit 1
+          fi
+          if [[ -n "${USB_HOST_ADDR}" && ! "${USB_HOST_ADDR}" =~ ^([[:xdigit:]]{2}:){5}[[:xdigit:]]{2}$ ]]; then
+            echo "::error::Invalid deviceinfo_usb_network_host_addr MAC address."
+            exit 1
+          fi
 
           printf 'Nura channel: edge (pmaports branch %s)\n' "${channel_branch}"
           printf 'Nura pmaports commit: %s\n' "${DEVICE_COMMIT}"
           printf 'Whyred package category directory: %s\n' "${DEVICE_CATEGORY}"
           printf 'Official USB network function: %s\n' "${USB_FUNCTION}"
+          printf 'Official USB device controller: %s\n' "${USB_UDC:-kernel-selected}"
+          printf 'Official USB host MAC: %s\n' "${USB_HOST_ADDR:-Nura default}"
 
           case "${USB_FUNCTION}" in
             ncm.*) USB_MODULE=usb_f_ncm ;;
@@ -172,6 +187,8 @@ jobs:
           printf 'pmaports_commit=%s\n' "${DEVICE_COMMIT}" >> "${GITHUB_ENV}"
           printf 'usb_function=%s\n' "${USB_FUNCTION}" >> "${GITHUB_ENV}"
           printf 'usb_module=%s\n' "${USB_MODULE}" >> "${GITHUB_ENV}"
+          printf 'usb_udc=%s\n' "${USB_UDC}" >> "${GITHUB_ENV}"
+          printf 'usb_host_addr=%s\n' "${USB_HOST_ADDR}" >> "${GITHUB_ENV}"
           printf 'modules_initfs_file=%s\n' "${MODULES_INITFS_FILE}" >> "${GITHUB_ENV}"
 
       - name: Restore verified Nura source downloads
