@@ -280,7 +280,6 @@ jobs:
           sudo systemctl --root="${ROOTFS_DIR}" enable usb-signaller.service
           sudo systemctl --root="${ROOTFS_DIR}" enable "${USB_DEVELOPER_UNIT}"
           sudo systemctl --root="${ROOTFS_DIR}" enable unudhcpd@usb0.service
-          sudo systemctl --root="${ROOTFS_DIR}" enable bluetooth.service
           [[ -L "${ROOTFS_DIR}/etc/systemd/system/usb-gadget.target.wants/usb-signaller.service" ]] || {
             echo "::error::Nura usb-signaller.service is not enabled under usb-gadget.target."
             exit 1
@@ -327,7 +326,7 @@ jobs:
           [[ -L "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/sshd.service" ]]
           [[ -L "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/NetworkManager.service" ]]
           [[ -L "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/iwd.service" ]]
-          [[ -L "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/bluetooth.service" ]]
+          [[ -L "${ROOTFS_DIR}/etc/systemd/system/bluetooth.target.wants/bluetooth.service" ]]
 
           if ! awk -F: '$1 == "giebux" && $2 !~ /^(!|\*|$)/ { found=1 } END { exit !found }' "${ROOTFS_DIR}/etc/shadow"; then
             echo "::error::The configured user does not have an active password hash."
