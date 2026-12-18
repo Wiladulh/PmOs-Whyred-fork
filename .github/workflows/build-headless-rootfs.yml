@@ -178,7 +178,6 @@ jobs:
             exit 1
           }
 
-          pmbootstrap -c "${PMB_CONFIG}" -p "${APORTS}" -w "${PMB_WORK}" -j 2 deviceinfo_parse xiaomi-whyred
           printf 'device_category=%s\n' "${DEVICE_CATEGORY}" >> "${GITHUB_ENV}"
           printf 'pmaports_commit=%s\n' "${DEVICE_COMMIT}" >> "${GITHUB_ENV}"
           printf 'usb_function=%s\n' "${USB_FUNCTION}" >> "${GITHUB_ENV}"
