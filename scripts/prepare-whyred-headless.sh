@@ -68,6 +68,23 @@ grep -Fq '_tag="v$pkgver-sdm660"' "${KERNEL_APKBUILD}" || {
   exit 1
 }
 
+require_kernel_option() {
+  local option="$1"
+  grep -Eq "^CONFIG_${option}=(y|m)$" "${KERNEL_CONFIG}" || {
+    echo "::error::Nura kernel config lacks required USB gadget option CONFIG_${option}."
+    exit 1
+  }
+}
+
+for option in USB_GADGET USB_LIBCOMPOSITE USB_CONFIGFS USB_CONFIGFS_NCM USB_F_NCM USB_U_ETHER USB_DWC3 USB_DWC3_QCOM; do
+  require_kernel_option "${option}"
+done
+if ! grep -Fqx 'CONFIG_USB_DWC3_GADGET=y' "${KERNEL_CONFIG}" && \
+   ! grep -Fqx 'CONFIG_USB_DWC3_DUAL_ROLE=y' "${KERNEL_CONFIG}"; then
+  echo "::error::Nura kernel does not configure DWC3 for gadget or dual-role operation."
+  exit 1
+fi
+
 KERNEL_PKGVER="$(sed -nE 's/^pkgver=([^[:space:]]+)$/\1/p' "${KERNEL_APKBUILD}" | head -n1)"
 [[ -n "${KERNEL_PKGVER}" ]] || {
   echo "::error::Could not read Nura kernel package version."
