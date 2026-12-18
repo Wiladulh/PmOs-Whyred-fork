@@ -411,6 +411,7 @@ jobs:
           usb_network_userspace_profile=developer
           usb_network_manager=usb-signaller
           usb_network_dhcp=unudhcpd
+          usb_network_dhcp_unit=unudhcpd@usb0.service
           usb_network_server_addr=172.16.42.1
           username=giebux
           ssh_authentication=password
