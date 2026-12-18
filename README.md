@@ -5,7 +5,7 @@ Build a headless Nura/postmarketOS image for the Xiaomi Redmi Note 5 Pro (\x60wh
 - **Device source of truth:** Nura's \x60device-xiaomi-whyred\x60 package and its declared dependencies.
 - **Kernel stack:** Nura supplies the kernel package, DTB, modules, initramfs, firmware and boot-image generation. No separate kernel artifact, manual module injection, custom boot-image packer, local kernel patch or fixed kernel version is used.
 - **System:** \x60ui=none\x60, \x60systemd\x60, SSH, NetworkManager, Wi-Fi tools and BlueZ. No graphical desktop is installed.
-- **USB:** the workflow checks Nura's deviceinfo USB function, optional UDC and host MAC, kernel module list, installed module file and initramfs module list. The aarch64 user-space profile that automatically enables USB networking is not verified; first-boot USB SSH is therefore not guaranteed.
+- **USB:** Whyred's Nura device port documents SSH over USB as working. The image includes the Nura initramfs NCM gadget/DHCP path, the aarch64 developer-mode usb-signaller profile, and systemd handover for usb-signaller plus unudhcpd. The workflow checks the gadget function, required kernel/initramfs modules, developer profile, service units and enabled services.
 - **LTE:** intentionally excluded from the baseline until the modem stack is verified end-to-end.
 - **Reproducibility:** every artifact records the exact pmbootstrap commit, pmaports commit and installed device/kernel package versions.
 Nura edge is rolling and receives newer packages faster, but has less release testing than stable. A successful build is not proof that a new upstream kernel boots on physical hardware. Keep this risk in mind before upgrading an installed phone.
@@ -26,11 +26,11 @@ The build uses the current Nura pmbootstrap and current Nura edge pmaports at ru
 The workflow uses [Wiladulh/github-actions-library](https://github.com/Wiladulh/github-actions-library)'s universal cache only for source downloads. A cache miss must not affect correctness.
 ## First-boot expectations
 - SSH user: \x60giebux\x60
-- USB gadget kernel support is checked, but automatic USB networking and the host/device IP configuration are not yet verified for aarch64. Do not assume SSH is reachable over USB on first boot.
-- NetworkManager uses the Nura iwd Wi-Fi backend; configure Wi-Fi with `nmcli` after you establish a supported access path.
+- USB network server address: `172.16.42.1` (Nura initramfs default).
+- From a Linux host, connect with `ssh giebux@172.16.42.1`. The developer profile keeps USB networking enabled after the initramfs-to-userspace handover.
 - NetworkManager and Bluetooth services are enabled.
 - No GUI is installed. Display/touch drivers may still exist in the official Nura kernel package; this project does not fork or strip the upstream kernel.
-USB networking and SSH must still be verified on the actual phone. The current workflow does not certify first-boot USB SSH; this remains a release blocker for the intended headless-server use case.
+Build-time checks verify the Nura USB gadget and userspace handover configuration. They cannot prove physical USB enumeration or a successful SSH session on this exact handset; those require a hardware test before treating the image as production-ready.
 ## Flashing safety
 **Do not flash an artifact merely because the GitHub workflow is green.** Before flashing, independently verify:
 - boot image format and compatibility with the device's current bootloader;
