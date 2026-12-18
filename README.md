@@ -8,7 +8,7 @@ Build a headless Nura/postmarketOS image for the Xiaomi Redmi Note 5 Pro (\x60wh
 - **Device source of truth:** Nura's \x60device-xiaomi-whyred\x60 package and its declared dependencies.
 - **Kernel stack:** Nura supplies the kernel package, DTB, modules, initramfs, firmware and boot-image generation. No separate kernel artifact, manual module injection, custom boot-image packer, local kernel patch or fixed kernel version is used.
 - **System:** \x60ui=none\x60, \x60systemd\x60, SSH, NetworkManager, Wi-Fi tools and BlueZ. No graphical desktop is installed.
-- **USB:** use Nura's device USB gadget configuration. The workflow checks the official deviceinfo USB function and corresponding kernel module.
+- **USB:** use Nura's device USB gadget configuration. The workflow checks the official deviceinfo USB function, optional UDC and host MAC, kernel module list, installed module file and initramfs module list. These build-time checks do not prove physical USB enumeration or SSH connectivity.
 - **LTE:** intentionally excluded from the baseline until the modem stack is verified end-to-end.
 - **Reproducibility:** every artifact records the exact pmbootstrap commit, pmaports commit and installed device/kernel package versions.
 
