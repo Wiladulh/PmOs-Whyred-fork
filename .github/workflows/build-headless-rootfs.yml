@@ -271,17 +271,17 @@ jobs:
             echo "::error::Nura USB developer-mode systemd unit is missing from the rootfs."
             exit 1
           fi
-          [[ -s "${SYSTEMD_UNIT_DIR}/unudhcpd.service" ]] || {
-            echo "::error::Nura unudhcpd.service is missing from the rootfs."
+          [[ -s "${SYSTEMD_UNIT_DIR}/unudhcpd@.service" ]] || {
+            echo "::error::Nura unudhcpd@.service template is missing from the rootfs."
             exit 1
           }
           sudo systemctl --root="${ROOTFS_DIR}" enable usb-signaller.service
           sudo systemctl --root="${ROOTFS_DIR}" enable "${USB_DEVELOPER_UNIT}"
-          sudo systemctl --root="${ROOTFS_DIR}" enable unudhcpd.service
+          sudo systemctl --root="${ROOTFS_DIR}" enable unudhcpd@usb0.service
           sudo systemctl --root="${ROOTFS_DIR}" enable bluetooth.service
           [[ -L "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/usb-signaller.service" ]]
           [[ -L "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/${USB_DEVELOPER_UNIT}" ]]
-          [[ -L "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/unudhcpd.service" ]]
+          [[ -L "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/unudhcpd@usb0.service" ]]
 
           APKDB="${ROOTFS_DIR}/lib/apk/db/installed"
           [[ -s "${APKDB}" ]] || {
@@ -305,7 +305,7 @@ jobs:
           [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/iwd.service" ]]
           [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system-generators/umtprd-config-generator" ]]
           [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/usb-signaller.service" ]]
-          [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/unudhcpd.service" ]]
+          [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/unudhcpd@.service" ]]
           USB_SIGNALLER_CONFIG="${ROOTFS_DIR}/usr/lib/usb-signaller/usb-signaller.toml"
           [[ -s "${USB_SIGNALLER_CONFIG}" ]]
           grep -Eiq 'developer' "${USB_SIGNALLER_CONFIG}"
