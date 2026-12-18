@@ -311,6 +311,57 @@ jobs:
           [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system-generators/umtprd-config-generator" ]]
           [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/usb-signaller.service" ]]
           [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/unudhcpd@.service" ]]
+          NFTABLES_UNIT="${ROOTFS_DIR}/usr/lib/systemd/system/nftables.service"
+          [[ -s "${NFTABLES_UNIT}" ]] || {
+            echo "::error::Nura nftables systemd unit is missing."
+            exit 1
+          }
+          sudo systemctl --root="${ROOTFS_DIR}" enable nftables.service
+          find "${ROOTFS_DIR}/etc/systemd/system" -type l -name nftables.service -print -quit | grep -q . || {
+            echo "::error::nftables.service is not enabled for boot."
+            exit 1
+          }
+
+          NFT_RULE_DIR="${ROOTFS_DIR}/etc/nftables.d"
+          DHCP_RULE="${NFT_RULE_DIR}/10_dhcp.nft"
+          USB_RULE="${NFT_RULE_DIR}/51_usb_inet.nft"
+          SSH_RULE="${NFT_RULE_DIR}/50_sshd.nft"
+          [[ -s "${DHCP_RULE}" && -s "${USB_RULE}" && -s "${SSH_RULE}" ]] || {
+            echo "::error::Nura default nftables DHCP, USB and SSH rules are incomplete."
+            exit 1
+          }
+          grep -Fq 'iifname "usb*"' "${DHCP_RULE}" && grep -Eq 'udp[[:space:]]+dport[[:space:]]+(bootps|67)[[:space:]]+accept' "${DHCP_RULE}" || {
+            echo "::error::Nura nftables rules do not allow DHCP requests on the USB gadget interface."
+            exit 1
+          }
+          grep -Fq 'iifname "usb*"' "${USB_RULE}" && grep -Eq 'iifname "usb\*"[^#]*accept' "${USB_RULE}" || {
+            echo "::error::Nura nftables rules do not allow inbound traffic on the USB gadget interface."
+            exit 1
+          }
+          grep -Eq 'tcp[[:space:]]+dport[[:space:]]+(22|ssh)[[:space:]]+accept' "${SSH_RULE}" || {
+            echo "::error::Nura nftables rules do not allow inbound SSH."
+            exit 1
+          }
+
+          SSH_CONFIG_DIR="${ROOTFS_DIR}/etc/ssh"
+          SSH_CONFIG="${SSH_CONFIG_DIR}/sshd_config"
+          [[ -s "${SSH_CONFIG}" ]] || {
+            echo "::error::OpenSSH server configuration is missing."
+            exit 1
+          }
+          if grep -RIEq '^[[:space:]]*ListenAddress[[:space:]]+' "${SSH_CONFIG_DIR}"; then
+            echo "::error::An explicit sshd ListenAddress restricts listening; USB interface reachability is not guaranteed."
+            exit 1
+          fi
+          if grep -RIEq '^[[:space:]]*PasswordAuthentication[[:space:]]+no([[:space:]]|$)' "${SSH_CONFIG_DIR}"; then
+            echo "::error::PasswordAuthentication is disabled in sshd configuration."
+            exit 1
+          fi
+          if grep -RIEq '^[[:space:]]*DenyUsers[[:space:]].*([[:space:]]|^)giebux([[:space:]]|$)' "${SSH_CONFIG_DIR}"; then
+            echo "::error::The configured SSH user giebux is denied by sshd."
+            exit 1
+          fi
+
           USB_SIGNALLER_CONFIG="${ROOTFS_DIR}/usr/lib/usb-signaller/usb-signaller.toml"
           [[ -s "${USB_SIGNALLER_CONFIG}" ]]
           grep -Eq '^[[:space:]]*default_mode[[:space:]]*=[[:space:]]*"developer_mode"[[:space:]]*$' "${USB_SIGNALLER_CONFIG}" || {
