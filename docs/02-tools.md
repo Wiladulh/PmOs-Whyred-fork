@@ -8,7 +8,7 @@
 | 工具 | 版本 | 来源 / 安装 |
 |---|---|---|
 | Android Platform Tools（`adb` / `fastboot`） | 验证用 34.0.5 / 34.0.4 | <https://developer.android.com/tools/releases/platform-tools> |
-| `pmbootstrap` | 3.12.1（git 版） | <https://gitlab.com/postmarketOS/pmbootstrap>；`pip install --user -e .` 或 git clone 后软链 |
+| `pmbootstrap` | versi terbaru dari Git Nura; versi dan commit dicatat di `FIRMWARE-MANIFEST.txt` | <https://gitlab.nura.eco/nura/pmbootstrap>；`git clone --depth=1 https://gitlab.nura.eco/nura/pmbootstrap.git`，然后将 `pmbootstrap.py` 软链到 `~/.local/bin/pmbootstrap` |
 | Python 3 | 3.10+ | <https://www.python.org/downloads/>；`scripts/` 下的打包 / 改 cmdline / 校验脚本用 |
 | `dtc`（device tree compiler） | 1.6.x+ | `apt install device-tree-compiler`；源码 <https://git.kernel.org/pub/scm/utils/dtc/dtc.git> |
 | `zstd` | 1.5.x+ | `apt install zstd`；initramfs 与 `.ko.zst` 都是 zstd 压缩 |
@@ -41,7 +41,7 @@ ld.lld --version    # 期望 23.1.6
 | 组件 | 版本 / tag | 来源 |
 |---|---|---|
 | 主线内核（sdm660） | `v7.0.14-sdm660` | <https://github.com/sdm660-mainline/linux> |
-| 内核包配方 | `linux-postmarketos-qcom-sdm660` **7.0.14-r2** | postmarketOS `pmaports` → `device/testing/linux-postmarketos-qcom-sdm660/APKBUILD` |
+| 内核包配方 | `linux-postmarketos-qcom-sdm660` **7.0.14-r2** | Nura `pmaports` → `device/testing/linux-postmarketos-qcom-sdm660/APKBUILD` |
 | 设备包 | `device-xiaomi-whyred` | postmarketOS `pmaports` → `device/testing/device-xiaomi-whyred` |
 | 设备文档 | — | <https://wiki.postmarketos.org/wiki/Xiaomi_Redmi_Note_5_(xiaomi-whyred)> |
 
@@ -52,7 +52,7 @@ ld.lld --version    # 期望 23.1.6
 | 组件 | 版本 | 来源 / 说明 |
 |---|---|---|
 | postmarketOS 用户态 | edge 分支，内核 `7.0.14-sdm660` | `pmbootstrap init` 选 `xiaomi-whyred`；`pmbootstrap install` 生成（见 [`docs/08`](08-install-from-miui.md)） |
-| phosh 桌面 | 随 pmOS edge | 也可选 `console` 做纯服务器，见 [`docs/08`](08-install-from-miui.md) 第 2 节 |
+| 用户界面 | `none`（无 GUI，headless） | 与本仓库 headless 构建配置一致，见 [`docs/08`](08-install-from-miui.md) 第 2 节 |
 | WiFi / GPU 固件 | 由 `device-xiaomi-whyred` 依赖带入 | 无需手工放置 |
 | initramfs | `mkinitfs`（pmOS 自带）生成 | 打包 boot 镜像时的 ramdisk 来源 |
 
