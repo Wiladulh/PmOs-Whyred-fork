@@ -232,8 +232,8 @@ jobs:
             exit 1
           }
 
-          install -d "${ROOTFS_DIR}/etc/modprobe.d"
-          cat > "${ROOTFS_DIR}/etc/modprobe.d/whyred-headless.conf" <<'EOF'
+          sudo install -d "${ROOTFS_DIR}/etc/modprobe.d"
+          sudo tee "${ROOTFS_DIR}/etc/modprobe.d/whyred-headless.conf" >/dev/null <<'EOF'
           # Display panel and RMI4 touchscreen are intentionally disabled.
           blacklist panel_synaptics_td4310
           blacklist rmi_core
