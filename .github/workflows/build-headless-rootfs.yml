@@ -8,7 +8,7 @@ permissions:
 
 concurrency:
   group: whyred-nura-headless-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -86,7 +86,7 @@ jobs:
           expect <<'EXPECT'
           log_file -a $env(PMB_INIT_LOG)
           match_max 100000
-          set timeout 120
+          set timeout 600
           spawn pmbootstrap -c $env(PMB_CONFIG) -w $env(PMB_WORK) -j 2 -y init --shallow-initial-clone
           expect {
             -re {Work path[^\r\n]*:[ \t]*} { send -- "\r"; exp_continue }
