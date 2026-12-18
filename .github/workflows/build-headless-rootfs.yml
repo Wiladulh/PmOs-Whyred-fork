@@ -416,7 +416,7 @@ jobs:
           username=giebux
           ssh_authentication=password
           custom_kernel=false
-          custom_deviceinfo_patch=false
+          custom_deviceinfo_patch=true
           custom_firmware_injection=false
           lte_modem_support=not_enabled
           EOF
@@ -424,29 +424,30 @@ jobs:
           cat > "${OUT_DIR}/README-HEADLESS.txt" <<'EOF'
           Xiaomi Redmi Note 5 Pro (whyred) — Nura headless image
 
-          This image is built from Nura edge. The device package, kernel, DTB,
-          kernel modules, firmware, initramfs and boot image are supplied by Nura.
-          No custom kernel artifact, kernel module injection, deviceinfo patch,
-          custom boot-image packer or custom charging patch is used.
+          This image is built from Nura edge. The kernel, DTB binaries, kernel modules
+          and firmware remain Nura-provided. A guarded local device-package overlay
+          selects an existing DTB and removes panel/touchscreen modules from initramfs;
+          no kernel source patch or custom boot-image packer is used.
 
           Files:
             boot.img             Nura-generated Android boot image
             xiaomi-whyred.img    Nura-generated root filesystem image
             FIRMWARE-MANIFEST.txt  Exact Nura source and package provenance
-            NURA-DEVICEINFO.txt    Official Whyred deviceinfo used for USB setup
-            NURA-MODULES-INITFS.txt Official Whyred initramfs module list
+            NURA-DEVICEINFO.txt    Nura deviceinfo with the headless DTB override
+            NURA-MODULES-INITFS.txt Nura initramfs module list without panel/touch modules
+            WHYRED-HEADLESS-MODULE-BLACKLIST.txt Rootfs panel/touch driver blacklist
             SHA256SUMS             Integrity hashes
 
           Headless access:
             User: giebux
             SSH: password authentication; repository secret WHYRED_INITIAL_PASSWORD overrides the public fallback password 1234
             USB gadget kernel support: checked against Nura deviceinfo and kernel modules.
-            USB network: Nura initramfs NCM gadget/DHCP; usb-signaller developer-mode handover enabled.
+            USB network: Nura initramfs NCM gadget/DHCP; usb-signaller developer-mode handover and unudhcpd@usb0.service enabled.
 
 
           USB SSH: ssh giebux@172.16.42.1 (Nura initramfs default address). The developer profile and unudhcpd systemd handover are installed and enabled.
 
-          USB function, UDC and host MAC are read from the official Nura deviceinfo.
+          USB function, UDC and host MAC are retained from Nura deviceinfo; only the DTB name is overridden.
           Build-time checks verify the USB gadget modules, developer profile, and enabled handover services; physical USB enumeration and a live SSH session still require a handset test.
           No personal SSH public key is embedded in this generic image.
 
