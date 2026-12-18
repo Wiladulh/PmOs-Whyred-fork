@@ -30,15 +30,18 @@ fastboot reboot                   # 回 MIUI，稍后正式刷
 
 ## 1. 主机准备 `pmbootstrap`
 
-`pmbootstrap` 只能在 Linux 上跑（WSL 不行）。装依赖：
+建议在 Linux 主机运行 `pmbootstrap`；WSL 并非官方支持环境。安装依赖并从 Nura 官方 Git 仓库安装当前版本：
 
 ```bash
-sudo apt install -y python3 python3-pip git openssl procps \
-  kpartx cryptsetup parted e2fsprogs android-sdk-platform-tools
-git clone https://gitlab.com/postmarketOS/pmbootstrap.git ~/pmbootstrap
-cd ~/pmbootstrap && pip install --user -e .
-pmbootstrap --version              # 3.12.1
+sudo apt install -y python3 git openssl procps kpartx cryptsetup parted e2fsprogs android-sdk-platform-tools
+git clone --depth=1 https://gitlab.nura.eco/nura/pmbootstrap.git ~/pmbootstrap
+mkdir -p ~/.local/bin
+ln -s "$HOME/pmbootstrap/pmbootstrap.py" ~/.local/bin/pmbootstrap
+export PATH="$HOME/.local/bin:$PATH"
+pmbootstrap --version
 ```
+
+不要固定写死旧版本号；构建时使用的版本和 Git commit 应记录在产物的 `FIRMWARE-MANIFEST.txt`。
 
 ## 2. `pmbootstrap init`
 
@@ -86,7 +89,7 @@ pmbootstrap install
 
 确保 `~/.ssh/id_ed25519.pub` 是公钥文件；不要将私钥放入镜像或仓库。
 
-- 约 30 分钟，瓶颈在 `qemu-user` 模拟 aarch64 解包 phosh 全套包。
+- 约 30 分钟，headless 的 `ui=none` 不会安装 phosh 桌面；耗时取决于 rootfs 包下载与安装。
 - 产物：`boot.img`（≈25 MB）+ `xiaomi-whyred.img`（sparse ≈1.9 GB）。
 - 这一步**不编译内核**：直接用 pmOS 官方预编译的 `linux-postmarketos-qcom-sdm660-7.0.14-r2`。
   想自己编，见 [`docs/04`](04-build-from-source.md)。
