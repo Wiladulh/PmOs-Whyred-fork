@@ -19,8 +19,8 @@ Nura edge is rolling and receives newer packages faster, but has less release te
 The package page's **Branch: main** means it is built from the edge pmaports branch. It does not by itself mean the device belongs to Nura's \x60main\x60 support category. The workflow records the actual category directory found in the checked-out Nura source.
 ## Build
 1. Add a strong, unique repository Actions secret named \x60WHYRED_INITIAL_PASSWORD\x60.
-2. Open **Actions → Build Whyred headless image from Nura**.
-3. Run it on \x60feature/headless-firmware\x60.
+2. To deliberately start a build without touching `main`, create or edit `.github/build-trigger` on `feature/headless-firmware` and commit it. Only changes to that path trigger the expensive build.
+3. The workflow also supports `workflow_dispatch` through the GitHub API/CLI; the feature branch is not guaranteed to show the UI button because the workflow is not on the default branch.
 4. Download the artifact named \x60whyred-nura-edge-headless-<commit>\x60.
 The build uses the current Nura pmbootstrap and current Nura edge pmaports at run time. It does not embed a personal SSH public key. The repository secret WHYRED_INITIAL_PASSWORD sets the giebux account password. If it is absent, the workflow deliberately uses the requested bootstrap fallback password 1234; change it immediately after you establish a trusted access path. Protect the artifact because it contains the corresponding password hash.
 The workflow uses [Wiladulh/github-actions-library](https://github.com/Wiladulh/github-actions-library)'s universal cache only for source downloads. A cache miss must not affect correctness.
