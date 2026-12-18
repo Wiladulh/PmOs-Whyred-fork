@@ -1,3 +1,5 @@
+> **DEPRECATED — DO NOT USE FOR THE CURRENT NURA EDGE IMAGE.** This document describes the previous custom-kernel workflow. Follow [docs/08-install-from-miui.md](08-install-from-miui.md) instead. Do not flash its artifacts or run its commands against the current Nura image.
+
 # 充电限流模块 `qcom_smbx`（v2）
 
 > 给 PM660 充电驱动加一个**按电量停充**的开关：`charge_end_soc` / `charge_resume_soc`，默认 `95 / 85`。
