@@ -104,7 +104,7 @@ boot-7.0.14-sdm660-landlock.img（Landlock + 4.082 V + 限流模块）
 - **设备**：whyred 一台、电量 ≥ 50%、USB 数据线、2.4 GHz WiFi。
   Bootloader 已解锁（见开头），`anti=4` 不必处理——本项目不刷原厂固件，不触发 ARB。
 - **主机**：Linux x86_64（Ubuntu 24.04 实测），手机 USB 直通给虚拟机；`adb`/`fastboot`；root/sudo。
-- **工具**（版本与来源见 [`docs/02`](docs/02-tools.md)）：`pmbootstrap` 3.12.1、clang/lld **23.1.6**、
+- **工具**（版本与来源见 [`docs/02`](docs/02-tools.md)）：`pmbootstrap` versi terbaru dari repositori Git Nura (versi/commit dicatat di manifest build), clang/lld **23.1.6**、
   `pahole` 1.25、`dtc`、`zstd`、`cpio`。
 - **必读**：[`docs/01`](docs/01-prerequisites.md) 与 [`docs/06`](docs/06-lessons.md) 的铁律。
 
