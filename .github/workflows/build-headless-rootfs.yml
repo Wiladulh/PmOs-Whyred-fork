@@ -7,15 +7,6 @@ on:
     paths:
       - .github/build-trigger
   workflow_dispatch:
-    inputs:
-      panel_variant:
-        description: "DTB panel variant for this headless build; this does not detect the physical panel."
-        type: choice
-        required: true
-        default: tianma
-        options:
-          - tianma
-          - shenchao
 
 permissions:
   contents: read
@@ -75,11 +66,28 @@ jobs:
           printf 'Nura pmbootstrap: %s (%s)\n' "${version}" "${commit}"
 
       - name: Configure Nura edge headless target
-        env:
-          WHYRED_PANEL_VARIANT: ${{ github.event.inputs.panel_variant || 'tianma' }}
         shell: bash
         run: |
           set -euo pipefail
+          PANEL_VARIANT_COUNT="$(grep -c '^panel_variant=' .github/build-trigger || true)"
+          [[ "${PANEL_VARIANT_COUNT}" -le 1 ]] || {
+            echo "::error::Set at most one panel_variant line in .github/build-trigger."
+            exit 1
+          }
+          if [[ "${PANEL_VARIANT_COUNT}" == "1" ]]; then
+            WHYRED_PANEL_VARIANT="$(sed -n 's/^panel_variant=//p' .github/build-trigger)"
+          else
+            WHYRED_PANEL_VARIANT=tianma
+          fi
+          case "${WHYRED_PANEL_VARIANT}" in
+            tianma|shenchao) ;;
+            *)
+              echo "::error::panel_variant must be tianma or shenchao; got: ${WHYRED_PANEL_VARIANT}"
+              exit 1
+              ;;
+          esac
+          export WHYRED_PANEL_VARIANT
+          printf 'Requested headless DTB variant: %s\\n' "${WHYRED_PANEL_VARIANT}"
           mkdir -p "$(dirname "${PMB_CONFIG}")"
           cat > "${PMB_CONFIG}" <<EOF
           [pmbootstrap]
