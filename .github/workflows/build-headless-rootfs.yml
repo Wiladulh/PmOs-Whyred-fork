@@ -227,7 +227,7 @@ jobs:
             echo "::error::APK installed database not found."
             exit 1
           }
-          for package in device-xiaomi-whyred linux-postmarketos-qcom-sdm660 firmware-xiaomi-whyred firmware-qcom-adreno-a530 msm-firmware-loader networkmanager networkmanager-cli networkmanager-tui networkmanager-wifi networkmanager-systemd postmarketos-base-ui-wifi-iwd iwd iwd-systemd bluez bluez-systemd openssh-server-pam openssh-server-pam-systemd; do
+          for package in device-xiaomi-whyred linux-postmarketos-qcom-sdm660 soc-qcom-sdm660 soc-qcom-sdm660-rproc firmware-xiaomi-whyred firmware-qcom-adreno-a530 msm-firmware-loader networkmanager networkmanager-cli networkmanager-tui networkmanager-wifi networkmanager-systemd postmarketos-base-ui-wifi-iwd iwd iwd-systemd bluez bluez-systemd openssh-server-pam openssh-server-pam-systemd; do
             grep -Fqx "P:${package}" "${APKDB}" || {
               echo "::error::Required Nura package missing from rootfs: ${package}"
               exit 1
@@ -330,6 +330,7 @@ jobs:
           usb_network_module=${usb_module}
           usb_network_udc=${usb_udc}
           usb_network_host_addr=${usb_host_addr}
+          usb_network_userspace_profile=not_verified_for_aarch64
           username=giebux
           ssh_authentication=password
           custom_kernel=false
@@ -355,14 +356,14 @@ jobs:
           Headless access:
             User: giebux
             SSH: password authentication; repository secret WHYRED_INITIAL_PASSWORD overrides the public fallback password 1234
-            USB network: Nura postmarketOS USB gadget networking
-            Default device address used by postmarketOS USB networking: 172.16.42.1
-            Connect from the Linux host: ssh giebux@172.16.42.1
+            USB gadget kernel support: checked against Nura deviceinfo and kernel modules.
+            USB user-space network profile: NOT VERIFIED for aarch64; first-boot USB SSH is not guaranteed.
 
-          Wi-Fi can be configured after SSH login with nmtui or nmcli.
-          NetworkManager and BlueZ are enabled. No graphical UI is installed.
+
+          Wi-Fi can be configured after access is established with nmcli. NetworkManager, iwd and BlueZ are enabled. No graphical UI is installed.
+
           USB function, UDC and host MAC are read from the official Nura deviceinfo.
-          Build-time checks cannot prove physical USB enumeration or SSH connectivity.
+          Build-time checks cannot prove physical USB enumeration, DHCP, or SSH connectivity.
           No personal SSH public key is embedded in this generic image.
 
           LTE/WWAN is intentionally not enabled in this baseline. It must be
