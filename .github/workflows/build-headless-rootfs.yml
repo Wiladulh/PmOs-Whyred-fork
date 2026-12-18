@@ -214,7 +214,7 @@ jobs:
           set -euo pipefail
           echo "::add-mask::${WHYRED_INITIAL_PASSWORD}"
           pmbootstrap -c "${PMB_CONFIG}" -p "${PMB_WORK}/cache_git/pmaports" -w "${PMB_WORK}" -j 2 -y install \
-            --add networkmanager,networkmanager-cli,networkmanager-tui,networkmanager-wifi,networkmanager-systemd,postmarketos-base-ui-wifi-iwd,iwd-systemd,postmarketos-usb-moded-default-profile-developer,postmarketos-usb-moded-systemd,bluez,bluez-systemd,openssh-server-pam,openssh-server-pam-systemd,iproute2,usbutils,ethtool,i2c-tools,util-linux \
+            --add networkmanager,networkmanager-cli,networkmanager-tui,networkmanager-wifi,networkmanager-systemd,postmarketos-base-ui-wifi-iwd,iwd-systemd,postmarketos-usb-moded-default-profile-developer,postmarketos-usb-moded-systemd,postmarketos-base-systemd-unudhcpd,bluez,bluez-systemd,openssh-server-pam,openssh-server-pam-systemd,iproute2,usbutils,ethtool,i2c-tools,util-linux \
             --password "${WHYRED_INITIAL_PASSWORD}" \
             --sparse
 
@@ -227,12 +227,26 @@ jobs:
           sudo systemctl --root="${ROOTFS_DIR}" enable NetworkManager.service
           sudo systemctl --root="${ROOTFS_DIR}" enable iwd.service
 
-          USB_SIGNALLER_UNIT="$(find "${ROOTFS_DIR}/usr/lib/systemd/system" "${ROOTFS_DIR}/lib/systemd/system" -maxdepth 1 -type f -name '*usb-signaller*.service' -printf '%f\n' 2>/dev/null | head -n1)"
-          [[ -n "${USB_SIGNALLER_UNIT}" ]] || {
-            echo "::error::Nura usb-signaller systemd service is missing from the rootfs."
+          SYSTEMD_UNIT_DIR="${ROOTFS_DIR}/usr/lib/systemd/system"
+          [[ -s "${SYSTEMD_UNIT_DIR}/usb-signaller.service" ]] || {
+            echo "::error::Nura usb-signaller.service is missing from the rootfs."
             exit 1
           }
-          sudo systemctl --root="${ROOTFS_DIR}" enable "${USB_SIGNALLER_UNIT}"
+          if [[ -s "${SYSTEMD_UNIT_DIR}/usb-moded-developer-mode.service" ]]; then
+            USB_DEVELOPER_UNIT=usb-moded-developer-mode.service
+          elif [[ -s "${SYSTEMD_UNIT_DIR}/usb-signaller-developer-mode.service" ]]; then
+            USB_DEVELOPER_UNIT=usb-signaller-developer-mode.service
+          else
+            echo "::error::Nura USB developer-mode systemd unit is missing from the rootfs."
+            exit 1
+          fi
+          [[ -s "${SYSTEMD_UNIT_DIR}/unudhcpd.service" ]] || {
+            echo "::error::Nura unudhcpd.service is missing from the rootfs."
+            exit 1
+          }
+          sudo systemctl --root="${ROOTFS_DIR}" enable usb-signaller.service
+          sudo systemctl --root="${ROOTFS_DIR}" enable "${USB_DEVELOPER_UNIT}"
+          sudo systemctl --root="${ROOTFS_DIR}" enable unudhcpd.service
           sudo systemctl --root="${ROOTFS_DIR}" enable bluetooth.service
 
           APKDB="${ROOTFS_DIR}/lib/apk/db/installed"
@@ -240,7 +254,7 @@ jobs:
             echo "::error::APK installed database not found."
             exit 1
           }
-          for package in device-xiaomi-whyred linux-postmarketos-qcom-sdm660 soc-qcom-sdm660 soc-qcom-sdm660-rproc firmware-xiaomi-whyred firmware-qcom-adreno-a530 msm-firmware-loader networkmanager networkmanager-cli networkmanager-tui networkmanager-wifi networkmanager-systemd postmarketos-base-ui-wifi-iwd iwd iwd-systemd postmarketos-usb-moded-default-profile-developer postmarketos-usb-moded-systemd usb-signaller usb-moded-notify umtprd bluez bluez-systemd openssh-server-pam openssh-server-pam-systemd; do
+          for package in device-xiaomi-whyred linux-postmarketos-qcom-sdm660 soc-qcom-sdm660 soc-qcom-sdm660-rproc firmware-xiaomi-whyred firmware-qcom-adreno-a530 msm-firmware-loader networkmanager networkmanager-cli networkmanager-tui networkmanager-wifi networkmanager-systemd postmarketos-base-ui-wifi-iwd iwd iwd-systemd postmarketos-usb-moded-default-profile-developer postmarketos-usb-moded-systemd postmarketos-base-systemd-unudhcpd usb-signaller usb-moded-notify umtprd bluez bluez-systemd openssh-server-pam openssh-server-pam-systemd; do
             grep -Fqx "P:${package}" "${APKDB}" || {
               echo "::error::Required Nura package missing from rootfs: ${package}"
               exit 1
@@ -256,6 +270,8 @@ jobs:
           [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/NetworkManager.service" ]]
           [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/iwd.service" ]]
           [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system-generators/umtprd-config-generator" ]]
+          [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/usb-signaller.service" ]]
+          [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/unudhcpd.service" ]]
           USB_SIGNALLER_CONFIG="${ROOTFS_DIR}/usr/lib/usb-signaller/usb-signaller.toml"
           [[ -s "${USB_SIGNALLER_CONFIG}" ]]
           grep -Eiq 'developer' "${USB_SIGNALLER_CONFIG}"
