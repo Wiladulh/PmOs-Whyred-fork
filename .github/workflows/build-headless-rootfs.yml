@@ -225,6 +225,8 @@ jobs:
       - name: Build Nura rootfs and device boot image
         env:
           WHYRED_INITIAL_PASSWORD: ${{ secrets.WHYRED_INITIAL_PASSWORD || '1234' }}
+          USB_FUNCTION: ${{ env.usb_function }}
+          USB_MODULE: ${{ env.usb_module }}
         shell: bash
         run: |
           set -euo pipefail
