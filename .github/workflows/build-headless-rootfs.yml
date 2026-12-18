@@ -95,7 +95,7 @@ jobs:
           spawn pmbootstrap -c $env(PMB_CONFIG) -w $env(PMB_WORK) -j 2 -y init --shallow-initial-clone
           expect {
             -re {Work path[^\r\n]*\]}
-            -re {pmaports path[^\r\n]*\]}
+            -re {pmaports[^\r\n]*\]}
             -re {Channel[^\r\n]*\]}
             eof {
               set result [wait]
