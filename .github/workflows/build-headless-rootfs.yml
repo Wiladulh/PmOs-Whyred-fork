@@ -279,7 +279,10 @@ jobs:
           sudo systemctl --root="${ROOTFS_DIR}" enable "${USB_DEVELOPER_UNIT}"
           sudo systemctl --root="${ROOTFS_DIR}" enable unudhcpd@usb0.service
           sudo systemctl --root="${ROOTFS_DIR}" enable bluetooth.service
-          [[ -L "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/usb-signaller.service" ]]
+          [[ -L "${ROOTFS_DIR}/etc/systemd/system/usb-gadget.target.wants/usb-signaller.service" ]] || {
+            echo "::error::Nura usb-signaller.service is not enabled under usb-gadget.target."
+            exit 1
+          }
           [[ -L "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/${USB_DEVELOPER_UNIT}" ]]
           [[ -L "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/unudhcpd@usb0.service" ]]
 
