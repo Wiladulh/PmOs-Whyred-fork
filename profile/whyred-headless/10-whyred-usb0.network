@@ -1,9 +1,0 @@
-[Match]
-Name=usb0
-
-[Network]
-Address=172.16.42.1/16
-ConfigureWithoutCarrier=yes
-LinkLocalAddressing=no
-IPv6AcceptRA=no
-DHCP=no
