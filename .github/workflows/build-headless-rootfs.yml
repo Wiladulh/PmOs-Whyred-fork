@@ -75,6 +75,7 @@ jobs:
           cat > "${PMB_CONFIG}" <<'EOF'
           [pmbootstrap]
           device = xiaomi-whyred
+          aports = ${PMB_WORK}/cache_git/pmaports
           user = giebux
           ui = none
           service_manager = systemd
@@ -85,7 +86,14 @@ jobs:
           build_pkgs_on_install = False
           EOF
 
+          mkdir -p "${PMB_WORK}/cache_git"
           pmbootstrap -c "${PMB_CONFIG}" -w "${PMB_WORK}" -j 2 -y init --shallow-initial-clone
+
+          APORTS_EXPECTED="${PMB_WORK}/cache_git/pmaports"
+          if [[ ! -d "${APORTS_EXPECTED}/.git" ]]; then
+            git clone --depth=1 --branch main https://gitlab.nura.eco/nura/pmaports.git "${APORTS_EXPECTED}"
+          fi
+          [[ "$(git -C "${APORTS_EXPECTED}" branch --show-current)" == "main" ]]
 
           pmb_config() {
             pmbootstrap -c "${PMB_CONFIG}" -w "${PMB_WORK}" -j 2 config "$1"
