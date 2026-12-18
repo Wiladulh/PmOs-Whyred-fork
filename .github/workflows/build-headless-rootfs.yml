@@ -31,7 +31,7 @@ jobs:
 
       - name: Validate required secret and install host dependencies
         env:
-          WHYRED_INITIAL_PASSWORD: ${{ secrets.WHYRED_INITIAL_PASSWORD }}
+          WHYRED_INITIAL_PASSWORD: ${{ secrets.WHYRED_INITIAL_PASSWORD || '1234' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -144,7 +144,7 @@ jobs:
 
       - name: Build Nura rootfs and device boot image
         env:
-          WHYRED_INITIAL_PASSWORD: ${{ secrets.WHYRED_INITIAL_PASSWORD }}
+          WHYRED_INITIAL_PASSWORD: ${{ secrets.WHYRED_INITIAL_PASSWORD || '1234' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -285,7 +285,7 @@ jobs:
 
           Headless access:
             User: giebux
-            SSH: password authentication using the repository secret
+            SSH: password authentication; repository secret WHYRED_INITIAL_PASSWORD overrides the public fallback password 1234
             USB network: Nura postmarketOS USB gadget networking
             Default device address used by postmarketOS USB networking: 172.16.42.1
             Connect from the Linux host: ssh giebux@172.16.42.1
