@@ -1,6 +1,11 @@
 name: Build Whyred headless image from Nura
 
 on:
+  push:
+    branches:
+      - feature/headless-firmware
+    paths:
+      - .github/workflows/build-headless-rootfs.yml
   workflow_dispatch:
 
 permissions:
@@ -14,15 +19,20 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
-    env:
-      PMB_WORK: ${{ runner.temp }}/pmbootstrap-work
-      PMB_CONFIG: ${{ runner.temp }}/pmbootstrap_v3.cfg
-      EXPORT_DIR: ${{ runner.temp }}/pmbootstrap-export
-      OUT_DIR: ${{ github.workspace }}/out/whyred-nura-headless
-
     steps:
       - name: Check out build definition
         uses: actions/checkout@v6
+
+      - name: Initialize runner-local paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo "PMB_WORK=$RUNNER_TEMP/pmbootstrap-work"
+            echo "PMB_CONFIG=$RUNNER_TEMP/pmbootstrap_v3.cfg"
+            echo "EXPORT_DIR=$RUNNER_TEMP/pmbootstrap-export"
+            echo "OUT_DIR=$GITHUB_WORKSPACE/out/whyred-nura-headless"
+          } >> "$GITHUB_ENV"
 
       - name: Validate required secret and install host dependencies
         env:
