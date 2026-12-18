@@ -93,7 +93,7 @@ jobs:
 
           rm -rf "${PMB_WORK}"
           mkdir -p "${PMB_WORK}"
-          printf '\\n' | pmbootstrap -c "${PMB_CONFIG}" -w "${PMB_WORK}" -j 2 -y init --shallow-initial-clone
+          printf '\n' | pmbootstrap -c "${PMB_CONFIG}" -w "${PMB_WORK}" -j 2 -y init --shallow-initial-clone
 
           APORTS_EXPECTED="$(pmbootstrap -c "${PMB_CONFIG}" -w "${PMB_WORK}" config aports)"
           [[ -d "${APORTS_EXPECTED}/.git" ]] || {
