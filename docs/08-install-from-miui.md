@@ -41,7 +41,7 @@ ping -c 3 172.16.42.1
 ssh giebux@172.16.42.1
 ~~~
 
-Use the password stored in the repository secret. After login, configure Wi-Fi with:
+Use the repository secret password. If it was not set, the workflow intentionally uses the requested initial fallback password `1234`. Change the password immediately after the first login. After login, configure Wi-Fi with:
 
 ~~~sh
 nmtui
@@ -49,7 +49,7 @@ nmtui
 
 or use \x60nmcli\x60.
 
-Do not assume USB networking or SSH is functional until tested on the phone. The workflow checks the upstream deviceinfo USB network function and kernel gadget module, but only a physical first-boot test can establish end-to-end connectivity.
+Do not assume USB networking or SSH is functional until tested on the phone. The workflow checks the upstream deviceinfo USB network function, optional UDC and host MAC, kernel module list, installed module file and initramfs module list. These checks do not prove USB enumeration or SSH connectivity; only a physical first-boot test can establish end-to-end connectivity.
 
 ## 3. Before any flash
 
