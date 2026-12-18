@@ -6,7 +6,7 @@ This document replaces the previous custom-kernel installation procedure. Do not
 
 The supported build path is GitHub Actions:
 
-1. Add a strong repository Actions secret named \x60WHYRED_INITIAL_PASSWORD\x60.
+1. Set the optional repository Actions secret WHYRED_INITIAL_PASSWORD to a strong unique password. If it is absent, the workflow uses the requested temporary fallback password 1234.
 2. Select **Actions → Build Whyred headless image from Nura**.
 3. Run the workflow on \x60feature/headless-firmware\x60.
 4. Download the \x60whyred-nura-edge-headless-<commit>\x60 artifact.
@@ -22,7 +22,7 @@ The workflow uses current Nura pmbootstrap and the current Nura edge pmaports br
 | User | \x60giebux\x60 |
 | Timezone | \x60Asia/Jakarta\x60 |
 | Network | NetworkManager and Nura USB gadget networking |
-| SSH | Enabled; password set from \x60WHYRED_INITIAL_PASSWORD\x60 |
+| SSH | Enabled; password from secret or temporary fallback 1234 |
 | LTE | Not enabled in the baseline |
 
 Nura's \x60pmbootstrap install\x60 supports SSH daemon setup by default and has an explicit \x60--no-sshd\x60 option to disable it. Public SSH keys can be copied through pmbootstrap's \x60ssh_keys\x60 setting; this generic image does not embed a personal public key.
