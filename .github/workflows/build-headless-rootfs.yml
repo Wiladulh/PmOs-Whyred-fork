@@ -444,6 +444,22 @@ jobs:
             exit 1
           fi
 
+          for module in dwc3 dwc3-qcom; do
+            if grep -Eq "(^|/)${module}\.ko$" "${MODULE_TREE}/modules.builtin"; then
+              continue
+            fi
+            module_file="$(find "${MODULE_TREE}" -type f \( -name "${module}.ko*" -o -name "${module//-/_}.ko*" \) -print -quit)"
+            [[ -n "${module_file}" ]] || {
+              echo "::error::Required DWC3 controller module is absent: ${module}"
+              exit 1
+            }
+            if ! grep -Eq "^[[:space:]]*${module}([[:space:]]|$)" "${modules_initfs_file}" && \
+               ! grep -Eq "^[[:space:]]*${module//-/_}([[:space:]]|$)" "${modules_initfs_file}"; then
+              echo "::error::DWC3 controller module ${module} is not built-in and is missing from the initramfs module list."
+              exit 1
+            fi
+          done
+
           rm -rf "${EXPORT_DIR}" "${OUT_DIR}"
           mkdir -p "${EXPORT_DIR}" "${OUT_DIR}"
           cp "${deviceinfo_file}" "${OUT_DIR}/NURA-DEVICEINFO.txt"
