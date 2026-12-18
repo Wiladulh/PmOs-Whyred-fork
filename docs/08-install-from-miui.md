@@ -53,6 +53,8 @@ Do not assume USB networking or SSH is functional until tested on the phone. The
 
 ## 3. Before any flash
 
+The phone's current Fastboot response reported `anti: 4`. This is the rollback index reported by the device bootloader; it is not proof that a separately built `boot.img` has a compatible rollback index or is accepted by this bootloader. The Android boot header version 0 image format used by the current build does not expose that device rollback value. Do not infer flash safety from `anti: 4`, a successful CI build, or a matching checksum.
+
 No flash sequence is approved by this document yet. First verify the actual Whyred partition table and the current Nura deviceinfo/boot-deploy behavior. Nura explicitly warns that enabling automatic kernel flashing on Android devices can brick a device if the target partition is wrong:
 
 <https://docs.nura.eco/pmaports/main/packaging/device-packages/deviceinfo-reference.html>
