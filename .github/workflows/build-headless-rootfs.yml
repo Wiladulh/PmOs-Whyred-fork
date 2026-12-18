@@ -356,7 +356,7 @@ jobs:
               echo "::error::Headless rootfs blacklist is missing ${module}."
               exit 1
             }
-            module_file="$(find "${MODULE_TREE}" -type f \\( -name "${module}.ko" -o -name "${module}.ko.zst" -o -name "${module}.ko.xz" -o -name "${module}.ko.gz" \\) -print -quit)"
+            module_file="$(find "${MODULE_TREE}" -type f \( -name "${module}.ko" -o -name "${module}.ko.zst" -o -name "${module}.ko.xz" -o -name "${module}.ko.gz" \) -print -quit)"
             [[ -n "${module_file}" ]] || {
               echo "::error::Expected display/touchscreen module is absent from the installed kernel tree: ${module}"
               exit 1
