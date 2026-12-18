@@ -394,13 +394,13 @@ jobs:
             User: giebux
             SSH: password authentication; repository secret WHYRED_INITIAL_PASSWORD overrides the public fallback password 1234
             USB gadget kernel support: checked against Nura deviceinfo and kernel modules.
-            USB user-space network profile: NOT VERIFIED for aarch64; first-boot USB SSH is not guaranteed.
+            USB network: Nura initramfs NCM gadget/DHCP; usb-signaller developer-mode handover enabled.
 
 
-          Wi-Fi can be configured after access is established with nmcli. NetworkManager, iwd and BlueZ are enabled. No graphical UI is installed.
+          USB SSH: ssh giebux@172.16.42.1 (Nura initramfs default address). The developer profile and unudhcpd systemd handover are installed and enabled.
 
           USB function, UDC and host MAC are read from the official Nura deviceinfo.
-          Build-time checks cannot prove physical USB enumeration, DHCP, or SSH connectivity.
+          Build-time checks verify the USB gadget modules, developer profile, and enabled handover services; physical USB enumeration and a live SSH session still require a handset test.
           No personal SSH public key is embedded in this generic image.
 
           LTE/WWAN is intentionally not enabled in this baseline. It must be
