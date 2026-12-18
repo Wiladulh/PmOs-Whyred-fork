@@ -1,8 +1,8 @@
 # Local postmarketOS profile for Xiaomi Redmi Note 5 Pro (whyred).
-# Provides a console-only, network-recoverable headless system.
+# Provides a bare-minimum, network-recoverable headless system.
 pkgname=whyred-headless
 pkgver=1.0
-pkgrel=3
+pkgrel=4
 pkgdesc="Headless system profile for Xiaomi Redmi Note 5 Pro"
 url="https://github.com/Wiladulh/PmOs-Whyred-fork"
 arch="noarch"
@@ -10,6 +10,7 @@ license="MIT"
 options="!check"
 depends="
 	device-xiaomi-whyred
+	linux-postmarketos-qcom-sdm660=7.0.14-r2
 	alsa-utils
 	alsa-ucm-conf-qcom-sdm660
 	alsa-utils-systemd
