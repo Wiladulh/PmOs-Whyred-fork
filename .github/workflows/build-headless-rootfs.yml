@@ -321,6 +321,15 @@ jobs:
             echo "::error::nftables.service is not enabled for boot."
             exit 1
           }
+          NFT_CONFIG_PATH="$(sed -nE 's/^[[:space:]]*ExecStart=.*[[:space:]]-f[[:space:]]+([^[:space:]]+).*$/\1/p' "${NFTABLES_UNIT}" | tail -n1)"
+          [[ -n "${NFT_CONFIG_PATH}" && -s "${ROOTFS_DIR}${NFT_CONFIG_PATH}" ]] || {
+            echo "::error::nftables.service does not reference an existing ruleset file."
+            exit 1
+          }
+          grep -Eq 'include[[:space:]].*nftables\.d' "${ROOTFS_DIR}${NFT_CONFIG_PATH}" || {
+            echo "::error::The nftables service ruleset does not include /etc/nftables.d."
+            exit 1
+          }
 
           NFT_RULE_DIR="${ROOTFS_DIR}/etc/nftables.d"
           DHCP_RULE="${NFT_RULE_DIR}/10_dhcp.nft"
