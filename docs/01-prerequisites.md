@@ -1,3 +1,5 @@
+> **DEPRECATED — DO NOT USE FOR THE CURRENT NURA EDGE IMAGE.** This document describes the previous custom-kernel workflow. Follow [docs/08-install-from-miui.md](08-install-from-miui.md) instead. Do not flash its artifacts or run its commands against the current Nura image.
+
 # 前置条件
 
 ## 0. 🔴 三条硬门槛（缺一条就别开始）
