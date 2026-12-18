@@ -112,17 +112,6 @@ jobs:
           python3 -m py_compile scripts/build/patch-deviceinfo.py scripts/build/pack-boot-img.py scripts/verify/verify-boot-img.py
           bash -n scripts/verify/verify-headless-rootfs.sh
 
-      - name: Restore pmbootstrap and package caches
-        uses: Wiladulh/github-actions-library/actions/universal@v1
-        with:
-          name: whyred-rootfs-inputs
-          path: |
-            ${{ runner.temp }}/pmbootstrap-work/cache_git
-            ${{ runner.temp }}/pmbootstrap-work/packages
-          key: whyred-rootfs-${{ runner.os }}-${{ runner.arch }}-pmb-2.1.0-${{ hashFiles('profile/whyred-headless/**', 'scripts/build/patch-deviceinfo.py') }}
-          restore-keys: |
-            whyred-rootfs-${{ runner.os }}-${{ runner.arch }}-pmb-2.1.0-
-
       - name: Install pmbootstrap host dependencies
         shell: bash
         run: |
@@ -131,19 +120,33 @@ jobs:
           sudo apt-get install -y binfmt-support btrfs-progs cpio cryptsetup curl device-tree-compiler dosfstools e2fsprogs f2fs-tools git kmod kpartx lz4 openssl parted procps python3 qemu-user-static tar util-linux zstd
           sudo apt-get clean
 
-      - name: Install pinned Nura pmbootstrap
+      - name: Install latest Nura pmbootstrap
+        id: install-pmbootstrap
         shell: bash
         run: |
           set -euo pipefail
           git clone --depth=1 https://gitlab.nura.eco/nura/pmbootstrap.git "$RUNNER_TEMP/pmbootstrap"
-          mkdir -p "$HOME/.local/bin"
+          mkdir -p "$HOME/.local/bin" "$PMB_WORK/cache_git"
           ln -s "$RUNNER_TEMP/pmbootstrap/pmbootstrap.py" "$HOME/.local/bin/pmbootstrap"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           version="$("$HOME/.local/bin/pmbootstrap" --version)"
-          [[ "$version" == "2.1.0" ]] || {
-            echo "::error::Expected Nura pmbootstrap 2.1.0, got $version"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]] || {
+            echo "::error::Unrecognized pmbootstrap version: $version"
             exit 1
           }
+          commit="$(git -C "$RUNNER_TEMP/pmbootstrap" rev-parse HEAD)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "Using Nura pmbootstrap $version ($commit)"
+
+      - name: Restore pmbootstrap Git source cache
+        uses: Wiladulh/github-actions-library/actions/universal@v1
+        with:
+          name: whyred-rootfs-git-sources
+          path: ${{ runner.temp }}/pmbootstrap-work/cache_git
+          key: whyred-rootfs-${{ runner.os }}-${{ runner.arch }}-pmb-${{ steps.install-pmbootstrap.outputs.commit }}-${{ hashFiles('profile/whyred-headless/**', 'scripts/build/patch-deviceinfo.py') }}
+          restore-keys: |
+            whyred-rootfs-${{ runner.os }}-${{ runner.arch }}-pmb-${{ steps.install-pmbootstrap.outputs.commit }}-
 
       - name: Configure SSH key and pmbootstrap
         shell: bash
@@ -299,8 +302,8 @@ jobs:
           The SSH private key is therefore root-equivalent; protect it.
           Wi-Fi can be configured with sudo nmtui or nmcli after SSH login.
           The whyred-health command reports available thermal and power data.
-          Rootfs packages use the Nura pmbootstrap 2.1.0 and pmaports feed;
-          exact commits and kernel provenance are recorded in FIRMWARE-MANIFEST.txt.
+          Rootfs packages use the latest Nura pmbootstrap source available at build time;
+          exact pmbootstrap version/commit and pmaports commit are recorded in FIRMWARE-MANIFEST.txt.
           The custom modules replace the pinned Nura 7.0.14-r2 module tree;
           do not upgrade linux-postmarketos-qcom-sdm660 independently.
 
