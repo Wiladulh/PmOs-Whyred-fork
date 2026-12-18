@@ -236,7 +236,7 @@ jobs:
           }
           set +o pipefail
           yes "" | pmbootstrap -c "${PMB_CONFIG}" -p "${PMB_WORK}/cache_git/pmaports" -w "${PMB_WORK}" -j 2 install \
-            --add networkmanager,networkmanager-cli,networkmanager-tui,networkmanager-wifi,networkmanager-systemd,postmarketos-base-ui-wifi-iwd,iwd-systemd,postmarketos-usb-moded-default-profile-developer,postmarketos-usb-moded-systemd,postmarketos-base-systemd-unudhcpd,bluez,bluez-systemd,openssh-server-pam,openssh-server-pam-systemd,iproute2,usbutils,ethtool,i2c-tools,util-linux \
+            --add networkmanager,networkmanager-cli,networkmanager-tui,networkmanager-wifi,networkmanager-systemd,postmarketos-base-ui-wifi-iwd,iwd-systemd,postmarketos-usb-moded-default-profile-developer,postmarketos-usb-moded-systemd,postmarketos-base-systemd-unudhcpd,unudhcpd,bluez,bluez-systemd,openssh-server-pam,openssh-server-pam-systemd,iproute2,usbutils,ethtool,i2c-tools,util-linux \
             --password "${WHYRED_INITIAL_PASSWORD}" \
             --sparse
           set -o pipefail
@@ -288,7 +288,7 @@ jobs:
             echo "::error::APK installed database not found."
             exit 1
           }
-          for package in device-xiaomi-whyred linux-postmarketos-qcom-sdm660 soc-qcom-sdm660 soc-qcom-sdm660-rproc firmware-xiaomi-whyred firmware-qcom-adreno-a530 msm-firmware-loader networkmanager networkmanager-cli networkmanager-tui networkmanager-wifi networkmanager-systemd postmarketos-base-ui-wifi-iwd iwd iwd-systemd postmarketos-usb-moded-default-profile-developer postmarketos-usb-moded-systemd postmarketos-base-systemd-unudhcpd usb-signaller usb-moded-notify umtprd bluez bluez-systemd openssh-server-pam openssh-server-pam-systemd; do
+          for package in device-xiaomi-whyred linux-postmarketos-qcom-sdm660 soc-qcom-sdm660 soc-qcom-sdm660-rproc firmware-xiaomi-whyred firmware-qcom-adreno-a530 msm-firmware-loader networkmanager networkmanager-cli networkmanager-tui networkmanager-wifi networkmanager-systemd postmarketos-base-ui-wifi-iwd iwd iwd-systemd postmarketos-usb-moded-default-profile-developer postmarketos-usb-moded-systemd postmarketos-base-systemd-unudhcpd unudhcpd usb-signaller usb-moded-notify umtprd bluez bluez-systemd openssh-server-pam openssh-server-pam-systemd; do
             grep -Fqx "P:${package}" "${APKDB}" || {
               echo "::error::Required Nura package missing from rootfs: ${package}"
               exit 1
