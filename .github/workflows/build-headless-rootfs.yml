@@ -91,17 +91,18 @@ jobs:
           build_pkgs_on_install = False
           EOF
 
-          mkdir -p "${PMB_WORK}/cache_git"
-          pmbootstrap -c "${PMB_CONFIG}" -w "${PMB_WORK}" -j 2 -y init --shallow-initial-clone
-
           APORTS_EXPECTED="${PMB_WORK}/cache_git/pmaports"
+          mkdir -p "$(dirname "${APORTS_EXPECTED}")"
           if [[ ! -d "${APORTS_EXPECTED}/.git" ]]; then
             git clone --depth=1 --branch main https://gitlab.nura.eco/nura/pmaports.git "${APORTS_EXPECTED}"
           fi
           [[ "$(git -C "${APORTS_EXPECTED}" branch --show-current)" == "main" ]]
 
+          APORTS="${APORTS_EXPECTED}"
+          pmbootstrap -c "${PMB_CONFIG}" -p "${APORTS}" -w "${PMB_WORK}" -j 2 status
+
           pmb_config() {
-            pmbootstrap -c "${PMB_CONFIG}" -w "${PMB_WORK}" -j 2 config "$1"
+            pmbootstrap -c "${PMB_CONFIG}" -p "${APORTS}" -w "${PMB_WORK}" -j 2 config "$1"
           }
           [[ "$(pmb_config device)" == "xiaomi-whyred" ]]
           [[ "$(pmb_config ui)" == "none" ]]
@@ -148,7 +149,7 @@ jobs:
             exit 1
           }
 
-          pmbootstrap -c "${PMB_CONFIG}" -w "${PMB_WORK}" -j 2 deviceinfo_parse xiaomi-whyred
+          pmbootstrap -c "${PMB_CONFIG}" -p "${APORTS}" -w "${PMB_WORK}" -j 2 deviceinfo_parse xiaomi-whyred
           printf 'device_category=%s\n' "${DEVICE_CATEGORY}" >> "${GITHUB_ENV}"
           printf 'pmaports_commit=%s\n' "${DEVICE_COMMIT}" >> "${GITHUB_ENV}"
           printf 'usb_function=%s\n' "${USB_FUNCTION}" >> "${GITHUB_ENV}"
@@ -162,7 +163,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "::add-mask::${WHYRED_INITIAL_PASSWORD}"
-          pmbootstrap -c "${PMB_CONFIG}" -w "${PMB_WORK}" -j 2 -y install \
+          pmbootstrap -c "${PMB_CONFIG}" -p "${PMB_WORK}/cache_git/pmaports" -w "${PMB_WORK}" -j 2 -y install \
             --add networkmanager,networkmanager-cli,networkmanager-tui,networkmanager-wifi,networkmanager-systemd,bluez,bluez-systemd,openssh-server-pam,openssh-server-pam-systemd,iproute2,usbutils,ethtool,i2c-tools,util-linux \
             --password "${WHYRED_INITIAL_PASSWORD}" \
             --sparse
@@ -233,7 +234,7 @@ jobs:
 
           rm -rf "${EXPORT_DIR}" "${OUT_DIR}"
           mkdir -p "${EXPORT_DIR}" "${OUT_DIR}"
-          pmbootstrap -c "${PMB_CONFIG}" -w "${PMB_WORK}" -j 2 export --no-install "${EXPORT_DIR}"
+          pmbootstrap -c "${PMB_CONFIG}" -p "${PMB_WORK}/cache_git/pmaports" -w "${PMB_WORK}" -j 2 export --no-install "${EXPORT_DIR}"
 
           [[ -s "${EXPORT_DIR}/boot.img" ]] || {
             echo "::error::Nura did not export boot.img."
@@ -324,7 +325,7 @@ jobs:
             sha256sum -c SHA256SUMS
           )
 
-          pmbootstrap -c "${PMB_CONFIG}" -w "${PMB_WORK}" -j 2 shutdown
+          pmbootstrap -c "${PMB_CONFIG}" -p "${PMB_WORK}/cache_git/pmaports" -w "${PMB_WORK}" -j 2 shutdown
 
       - name: Upload Nura headless firmware
         uses: actions/upload-artifact@v4
