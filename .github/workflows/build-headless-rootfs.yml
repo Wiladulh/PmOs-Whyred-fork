@@ -465,7 +465,7 @@ jobs:
           cp "${deviceinfo_file}" "${OUT_DIR}/NURA-DEVICEINFO.txt"
           cp "${modules_initfs_file}" "${OUT_DIR}/NURA-MODULES-INITFS.txt"
           cp "${ROOTFS_DIR}/etc/modprobe.d/whyred-headless.conf" "${OUT_DIR}/WHYRED-HEADLESS-MODULE-BLACKLIST.txt"
-          cp "${NFT_CONFIG_PATH}" "${OUT_DIR}/NURA-NFTABLES-MAIN-CONFIG.txt"
+          cp "${ROOTFS_DIR}${NFT_CONFIG_PATH}" "${OUT_DIR}/NURA-NFTABLES-MAIN-CONFIG.txt"
           cp "${DHCP_RULE}" "${OUT_DIR}/NURA-NFTABLES-USB-DHCP-RULE.txt"
           cp "${USB_RULE}" "${OUT_DIR}/NURA-NFTABLES-USB-INTERFACE-RULE.txt"
           cp "${SSH_RULE}" "${OUT_DIR}/NURA-NFTABLES-SSH-RULE.txt"
