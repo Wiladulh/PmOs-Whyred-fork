@@ -56,11 +56,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git clone --depth=1 https://gitlab.nura.eco/nura/pmbootstrap.git "${RUNNER_TEMP}/pmbootstrap"
+          if ! git clone --depth=1 https://gitlab.nura.eco/nura/pmbootstrap.git "${RUNNER_TEMP}/pmbootstrap"; then
+            rm -rf "${RUNNER_TEMP}/pmbootstrap"
+            echo "::warning::Primary Nura GitLab clone failed; retrying via the legacy GitLab URL documented in Nura's repository documentation."
+            git clone --depth=1 https://gitlab.postmarketos.org/postmarketOS/pmbootstrap.git "${RUNNER_TEMP}/pmbootstrap"
+          fi
           mkdir -p "${HOME}/.local/bin"
           ln -s "${RUNNER_TEMP}/pmbootstrap/pmbootstrap.py" "${HOME}/.local/bin/pmbootstrap"
           echo "${HOME}/.local/bin" >> "${GITHUB_PATH}"
           version="$(${HOME}/.local/bin/pmbootstrap --version)"
+          minimum_version="3.13.0"
+          oldest_version="$(printf '%s\\n' "${minimum_version}" "${version}" | sort -V | head -n1)"
+          [[ "${oldest_version}" == "${minimum_version}" ]] || {
+            echo "::error::Cloned pmbootstrap ${version} is older than the last verified Nura version ${minimum_version}."
+            exit 1
+          }
           commit="$(git -C "${RUNNER_TEMP}/pmbootstrap" rev-parse HEAD)"
           printf 'version=%s\ncommit=%s\n' "${version}" "${commit}" >> "${GITHUB_OUTPUT}"
           printf 'Nura pmbootstrap: %s (%s)\n' "${version}" "${commit}"
