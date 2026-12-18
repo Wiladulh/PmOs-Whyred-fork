@@ -202,6 +202,7 @@ jobs:
           }
 
           export APORTS DEVICEINFO
+          bash -n "${GITHUB_WORKSPACE}/scripts/prepare-whyred-headless.sh"
           bash "${GITHUB_WORKSPACE}/scripts/prepare-whyred-headless.sh"
 
           printf 'device_category=%s\n' "${DEVICE_CATEGORY}" >> "${GITHUB_ENV}"
@@ -252,6 +253,7 @@ jobs:
           sudo install -d "${ROOTFS_DIR}/etc/modprobe.d"
           sudo tee "${ROOTFS_DIR}/etc/modprobe.d/whyred-headless.conf" >/dev/null <<'EOF'
           # Display panel and RMI4 touchscreen are intentionally disabled.
+          blacklist panel_tianma_td4310
           blacklist panel_synaptics_td4310
           blacklist rmi_core
           blacklist rmi_i2c
@@ -310,6 +312,66 @@ jobs:
           [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system-generators/umtprd-config-generator" ]]
           [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/usb-signaller.service" ]]
           [[ -s "${ROOTFS_DIR}/usr/lib/systemd/system/unudhcpd@.service" ]]
+          NFTABLES_UNIT="${ROOTFS_DIR}/usr/lib/systemd/system/nftables.service"
+          [[ -s "${NFTABLES_UNIT}" ]] || {
+            echo "::error::Nura nftables systemd unit is missing."
+            exit 1
+          }
+          sudo systemctl --root="${ROOTFS_DIR}" enable nftables.service
+          find "${ROOTFS_DIR}/etc/systemd/system" -type l -name nftables.service -print -quit | grep -q . || {
+            echo "::error::nftables.service is not enabled for boot."
+            exit 1
+          }
+          NFT_CONFIG_PATH="$(sed -nE 's/^[[:space:]]*ExecStart=.*[[:space:]]-f[[:space:]]+([^[:space:]]+).*$/\1/p' "${NFTABLES_UNIT}" | tail -n1)"
+          [[ -n "${NFT_CONFIG_PATH}" && -s "${ROOTFS_DIR}${NFT_CONFIG_PATH}" ]] || {
+            echo "::error::nftables.service does not reference an existing ruleset file."
+            exit 1
+          }
+          grep -Eq 'include[[:space:]].*nftables\.d' "${ROOTFS_DIR}${NFT_CONFIG_PATH}" || {
+            echo "::error::The nftables service ruleset does not include /etc/nftables.d."
+            exit 1
+          }
+
+          NFT_RULE_DIR="${ROOTFS_DIR}/etc/nftables.d"
+          DHCP_RULE="${NFT_RULE_DIR}/10_dhcp.nft"
+          USB_RULE="${NFT_RULE_DIR}/51_usb_inet.nft"
+          SSH_RULE="${NFT_RULE_DIR}/50_sshd.nft"
+          [[ -s "${DHCP_RULE}" && -s "${USB_RULE}" && -s "${SSH_RULE}" ]] || {
+            echo "::error::Nura default nftables DHCP, USB and SSH rules are incomplete."
+            exit 1
+          }
+          grep -Fq 'iifname "usb*"' "${DHCP_RULE}" && grep -Eq 'udp[[:space:]]+dport[[:space:]]+(bootps|67)[[:space:]]+accept' "${DHCP_RULE}" || {
+            echo "::error::Nura nftables rules do not allow DHCP requests on the USB gadget interface."
+            exit 1
+          }
+          grep -Fq 'iifname "usb*"' "${USB_RULE}" && grep -Eq 'iifname "usb\*"[^#]*accept' "${USB_RULE}" || {
+            echo "::error::Nura nftables rules do not allow inbound traffic on the USB gadget interface."
+            exit 1
+          }
+          grep -Eq 'tcp[[:space:]]+dport[[:space:]]+(22|ssh)[[:space:]]+accept' "${SSH_RULE}" || {
+            echo "::error::Nura nftables rules do not allow inbound SSH."
+            exit 1
+          }
+
+          SSH_CONFIG_DIR="${ROOTFS_DIR}/etc/ssh"
+          SSH_CONFIG="${SSH_CONFIG_DIR}/sshd_config"
+          [[ -s "${SSH_CONFIG}" ]] || {
+            echo "::error::OpenSSH server configuration is missing."
+            exit 1
+          }
+          if grep -RIEq '^[[:space:]]*ListenAddress[[:space:]]+' "${SSH_CONFIG_DIR}"; then
+            echo "::error::An explicit sshd ListenAddress restricts listening; USB interface reachability is not guaranteed."
+            exit 1
+          fi
+          if grep -RIEq '^[[:space:]]*PasswordAuthentication[[:space:]]+no([[:space:]]|$)' "${SSH_CONFIG_DIR}"; then
+            echo "::error::PasswordAuthentication is disabled in sshd configuration."
+            exit 1
+          fi
+          if grep -RIEq '^[[:space:]]*DenyUsers[[:space:]].*([[:space:]]|^)giebux([[:space:]]|$)' "${SSH_CONFIG_DIR}"; then
+            echo "::error::The configured SSH user giebux is denied by sshd."
+            exit 1
+          fi
+
           USB_SIGNALLER_CONFIG="${ROOTFS_DIR}/usr/lib/usb-signaller/usb-signaller.toml"
           [[ -s "${USB_SIGNALLER_CONFIG}" ]]
           grep -Eq '^[[:space:]]*default_mode[[:space:]]*=[[:space:]]*"developer_mode"[[:space:]]*$' "${USB_SIGNALLER_CONFIG}" || {
@@ -348,6 +410,25 @@ jobs:
           [[ -n "${MODULE_RELEASE}" ]]
           MODULE_TREE="${MODULE_ROOT}/${MODULE_RELEASE}"
           [[ -s "${MODULE_TREE}/modules.order" && -s "${MODULE_TREE}/modules.builtin" ]]
+
+          BLACKLIST_FILE="${ROOTFS_DIR}/etc/modprobe.d/whyred-headless.conf"
+          for module in panel_tianma_td4310 panel_synaptics_td4310 rmi_core rmi_i2c; do
+            grep -Fqx "blacklist ${module}" "${BLACKLIST_FILE}" || {
+              echo "::error::Headless rootfs blacklist is missing ${module}."
+              exit 1
+            }
+            module_file="$(find "${MODULE_TREE}" -type f \( -name "${module}.ko*" -o -name "${module//_/-}.ko*" \) -print -quit)"
+            [[ -n "${module_file}" ]] || {
+              echo "::error::Expected display/touchscreen module is absent from the installed kernel tree: ${module}"
+              exit 1
+            }
+            actual_module_name="$(modinfo -F name "${module_file}")"
+            actual_module_name="${actual_module_name//-/_}"
+            [[ "${actual_module_name}" == "${module}" ]] || {
+              echo "::error::Module filename/name mismatch: expected ${module}, got ${actual_module_name}."
+              exit 1
+            }
+          done
           if ! grep -Eq "(^|/)${USB_MODULE}\.ko(\.|$)" "${MODULE_TREE}/modules.order" && \
              ! grep -Eq "(^|/)${USB_MODULE}\.ko$" "${MODULE_TREE}/modules.builtin"; then
             echo "::error::Nura kernel does not expose the USB gadget module required by ${USB_FUNCTION}."
@@ -364,11 +445,42 @@ jobs:
             exit 1
           fi
 
+          for module in dwc3 dwc3-qcom; do
+            if grep -Eq "(^|/)${module}\.ko$" "${MODULE_TREE}/modules.builtin"; then
+              continue
+            fi
+            module_file="$(find "${MODULE_TREE}" -type f \( -name "${module}.ko*" -o -name "${module//-/_}.ko*" \) -print -quit)"
+            [[ -n "${module_file}" ]] || {
+              echo "::error::Required DWC3 controller module is absent: ${module}"
+              exit 1
+            }
+            if ! grep -Eq "^[[:space:]]*${module}([[:space:]]|$)" "${modules_initfs_file}" && \
+               ! grep -Eq "^[[:space:]]*${module//-/_}([[:space:]]|$)" "${modules_initfs_file}"; then
+              echo "::error::DWC3 controller module ${module} is not built-in and is missing from the initramfs module list."
+              exit 1
+            fi
+          done
+
           rm -rf "${EXPORT_DIR}" "${OUT_DIR}"
           mkdir -p "${EXPORT_DIR}" "${OUT_DIR}"
           cp "${deviceinfo_file}" "${OUT_DIR}/NURA-DEVICEINFO.txt"
           cp "${modules_initfs_file}" "${OUT_DIR}/NURA-MODULES-INITFS.txt"
           cp "${ROOTFS_DIR}/etc/modprobe.d/whyred-headless.conf" "${OUT_DIR}/WHYRED-HEADLESS-MODULE-BLACKLIST.txt"
+          cp "${ROOTFS_DIR}${NFT_CONFIG_PATH}" "${OUT_DIR}/NURA-NFTABLES-MAIN-CONFIG.txt"
+          cp "${DHCP_RULE}" "${OUT_DIR}/NURA-NFTABLES-USB-DHCP-RULE.txt"
+          cp "${USB_RULE}" "${OUT_DIR}/NURA-NFTABLES-USB-INTERFACE-RULE.txt"
+          cp "${SSH_RULE}" "${OUT_DIR}/NURA-NFTABLES-SSH-RULE.txt"
+          cp "${SSH_CONFIG}" "${OUT_DIR}/NURA-SSHD-CONFIG.txt"
+          {
+            for unit in sshd.service usb-signaller.service usb-signaller-developer-mode.service usb-moded-developer-mode.service unudhcpd@.service nftables.service; do
+              unit_file="${SYSTEMD_UNIT_DIR}/${unit}"
+              if [[ -s "${unit_file}" ]]; then
+                printf '\n===== %s =====\n' "${unit}"
+                cat "${unit_file}"
+              fi
+            done
+          } > "${OUT_DIR}/NURA-USB-SSH-SYSTEMD-UNITS.txt"
+          cp "${USB_SIGNALLER_CONFIG}" "${OUT_DIR}/NURA-USB-SIGNALLER-PROFILE.toml"
           pmbootstrap -c "${PMB_CONFIG}" -p "${PMB_WORK}/cache_git/pmaports" -w "${PMB_WORK}" -j 2 export --no-install "${EXPORT_DIR}"
 
           [[ -s "${EXPORT_DIR}/boot.img" ]] || {

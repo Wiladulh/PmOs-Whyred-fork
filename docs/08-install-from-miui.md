@@ -49,9 +49,11 @@ nmtui
 
 or use \x60nmcli\x60.
 
-Do not assume USB networking or SSH is functional until tested on the phone. The workflow checks the upstream deviceinfo USB network function, optional UDC and host MAC, kernel module list, installed module file and initramfs module list. These checks do not prove USB enumeration or SSH connectivity; only a physical first-boot test can establish end-to-end connectivity.
+Do not assume USB networking or SSH is functional until tested on the phone. The workflow checks the upstream deviceinfo USB network function, optional UDC and host MAC, kernel module list, installed module file and initramfs module list. It checks the kernel configuration for USB Gadget, ConfigFS NCM, DWC3 and the Qualcomm DWC3 glue driver, and checks the selected kernel source DTS for an enabled USB controller with `dr_mode = "peripheral"`. The latter means this configuration uses the USB-C port as a device/gadget; it does not provide USB host/OTG operation. The workflow also runs Nura's `pmbootstrap kconfig check --arch aarch64 --file <kernel-config> --categories nftables` before installation. The rootfs checks that the nftables service is enabled, loads `/etc/nftables.d`, and retains Nura's USB DHCP, USB-interface and SSH allow rules. The SSH checks reject a restrictive `ListenAddress` or disabled password authentication. The build archives the relevant systemd units and firewall files for inspection. These are static checks only: they do not prove USB enumeration, DHCP lease assignment, service handover, sshd startup or a live SSH connection; those still require a physical first-boot test.
 
 ## 3. Before any flash
+
+The phone's current Fastboot response reported `anti: 4`. This is the rollback index reported by the device bootloader; it is not proof that a separately built `boot.img` has a compatible rollback index or is accepted by this bootloader. The Android boot header version 0 image format used by the current build does not expose that device rollback value. Do not infer flash safety from `anti: 4`, a successful CI build, or a matching checksum.
 
 No flash sequence is approved by this document yet. First verify the actual Whyred partition table and the current Nura deviceinfo/boot-deploy behavior. Nura explicitly warns that enabling automatic kernel flashing on Android devices can brick a device if the target partition is wrong:
 
