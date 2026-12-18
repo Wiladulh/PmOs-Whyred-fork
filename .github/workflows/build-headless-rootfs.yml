@@ -94,14 +94,14 @@ jobs:
           set timeout 600
           spawn pmbootstrap -c $env(PMB_CONFIG) -w $env(PMB_WORK) -j 2 -y init --shallow-initial-clone
           expect {
-            -re {Work path[^\r\n]*:[ \t]*} { send -- "\r"; exp_continue }
-            -re {pmaports path[^\r\n]*:[ \t]*} { send -- "\r"; exp_continue }
-            -re {Channel[^\r\n]*:[ \t]*} { send -- "edge\r"; exp_continue }
+            -re {Work path[^\r\n]*\]}
+            -re {pmaports path[^\r\n]*\]}
+            -re {Channel[^\r\n]*\]}
             eof {
               set result [wait]
               if {[lindex $result 3] != 0} { exit [lindex $result 3] }
             }
-            timeout { puts stderr "Timed out waiting for a known pmbootstrap init prompt."; exit 124 }
+  timeout { puts stderr "Timed out waiting for a known pmbootstrap init prompt."; puts stderr "Unmatched output: $expect_out(buffer)"; exit 124 }
           }
           EXPECT
 
