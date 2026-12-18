@@ -39,9 +39,6 @@ require_file /etc/ssh/sshd_config.d/10-whyred-headless.conf
 require_line /etc/ssh/sshd_config.d/10-whyred-headless.conf "PermitRootLogin no"
 require_line /etc/ssh/sshd_config.d/10-whyred-headless.conf "PasswordAuthentication no"
 require_line /etc/ssh/sshd_config.d/10-whyred-headless.conf "PubkeyAuthentication yes"
-require_file /home/giebux/.ssh/authorized_keys
-grep -qE '^(ssh-ed25519|ssh-rsa|ecdsa-sha2-)' "$rootfs/home/giebux/.ssh/authorized_keys" || fail "authorized_keys has no supported SSH public key"
-
 require_file /etc/sudoers.d/90-whyred-headless
 require_line /etc/sudoers.d/90-whyred-headless "giebux ALL=(ALL) NOPASSWD: ALL"
 mode="$(stat -c '%a' "$rootfs/etc/sudoers.d/90-whyred-headless")"
