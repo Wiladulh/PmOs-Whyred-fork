@@ -140,6 +140,13 @@ filtered = [
     if line.strip() not in panel_modules | touch_modules
 ]
 modules_path.write_text("\n".join(filtered) + "\n")
+remaining = {
+    line.strip()
+    for line in modules_path.read_text().splitlines()
+    if line.strip() and not line.lstrip().startswith("#")
+}
+if remaining.intersection(panel_modules | touch_modules):
+    raise SystemExit("Headless initramfs still contains a panel or touchscreen module")
 
 apkbuild = apkbuild_path.read_text()
 pkgrel_match = re.search(r'(?m)^pkgrel=(\d+)$', apkbuild)
