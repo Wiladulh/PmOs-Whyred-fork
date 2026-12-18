@@ -1,3 +1,5 @@
+> **DEPRECATED — DO NOT USE FOR THE CURRENT NURA EDGE IMAGE.** This document describes the previous custom-kernel workflow. Follow [docs/08-install-from-miui.md](08-install-from-miui.md) instead. Do not flash its artifacts or run its commands against the current Nura image.
+
 # 分区与引导布局
 
 > whyred 是 **A-only**（无 A/B 槽）、**GPT 分区表**、**无外置 SD 卡**。
