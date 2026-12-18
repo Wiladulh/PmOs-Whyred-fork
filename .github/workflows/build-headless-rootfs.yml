@@ -248,6 +248,9 @@ jobs:
           sudo systemctl --root="${ROOTFS_DIR}" enable "${USB_DEVELOPER_UNIT}"
           sudo systemctl --root="${ROOTFS_DIR}" enable unudhcpd.service
           sudo systemctl --root="${ROOTFS_DIR}" enable bluetooth.service
+          [[ -L "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/usb-signaller.service" ]]
+          [[ -L "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/${USB_DEVELOPER_UNIT}" ]]
+          [[ -L "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/unudhcpd.service" ]]
 
           APKDB="${ROOTFS_DIR}/lib/apk/db/installed"
           [[ -s "${APKDB}" ]] || {
@@ -368,6 +371,7 @@ jobs:
           usb_network_userspace_profile=developer
           usb_network_manager=usb-signaller
           usb_network_dhcp=unudhcpd
+          usb_network_server_addr=172.16.42.1
           username=giebux
           ssh_authentication=password
           custom_kernel=false
