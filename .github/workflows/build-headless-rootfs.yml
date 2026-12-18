@@ -219,8 +219,8 @@ jobs:
           cp -a "$ARTIFACT_MODULE_TREE" "$ROOTFS_DIR/lib/modules/"
 
           # Re-run install to copy the now-correct rootfs into the flash image.
-          # The existing rootfs chroot is retained; installed packages are not
-          # reinstalled, so the injected custom modules remain in place.
+          # pmbootstrap retains the existing rootfs chroot and rebuilds the
+          # flash image from its current contents.
           pmb -y install --add whyred-headless --password "$password" --sparse
           unset password
 
