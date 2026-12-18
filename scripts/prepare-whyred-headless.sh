@@ -41,7 +41,7 @@ KERNEL_CONFIG="${KERNEL_DIR}/config-postmarketos-qcom-sdm660.aarch64"
 # pmbootstrap enables the firewall by default during install. Validate the
 # kernel against Nura's own nftables category instead of assuming support.
 pmbootstrap -c "${PMB_CONFIG}" -p "${APORTS}" -w "${PMB_WORK}" -j 2 \
-  kconfig check --file "${KERNEL_CONFIG}" --categories nftables
+  kconfig check --arch aarch64 --file "${KERNEL_CONFIG}" --categories nftables
 
 grep -Fqx 'CONFIG_DRM_PANEL_SYNAPTICS_TD4310=m' "${KERNEL_CONFIG}" || {
   echo "::error::Expected modular Synaptics TD4310 panel driver is absent or changed."
