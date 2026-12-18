@@ -88,26 +88,12 @@ jobs:
           mkdir -p "${PMB_WORK}"
           : > "${PMB_INIT_LOG}"
           export PMB_INIT_LOG
-          expect <<'EXPECT'
-          log_file -a $env(PMB_INIT_LOG)
-          match_max 100000
-          set timeout 600
-          spawn pmbootstrap -c $env(PMB_CONFIG) -w $env(PMB_WORK) -j 2 -y init --shallow-initial-clone
-          expect {
-            -re {Work path[^\r\n]*\]} { send "\r"; exp_continue }
-            -re {pmaports[^\r\n]*\]} { send "\r"; exp_continue }
-            -re {Channel[^\r\n]*\]} { send "edge\r"; exp_continue }
-            eof {
-              set result [wait]
-              if {[lindex $result 3] != 0} { exit [lindex $result 3] }
-            }
-            timeout {
-              puts stderr "Timed out waiting for a known pmbootstrap init prompt."
-              puts stderr "Unmatched output: $expect_out(buffer)"
-              exit 124
-            }
-          }
-          EXPECT
+          # pmbootstrap -y only answers yes/no prompts. Feed empty lines to
+          # retain the defaults already seeded in PMB_CONFIG for every init
+          # question (including vendor/device), as used by pmbootstrap CI.
+          set +o pipefail
+          yes "" | pmbootstrap -c "$PMB_CONFIG" -w "$PMB_WORK" -j 2 -y init --shallow-initial-clone
+          set -o pipefail
 
           APORTS_EXPECTED="$(pmbootstrap -c "${PMB_CONFIG}" -w "${PMB_WORK}" config aports)"
           [[ -d "${APORTS_EXPECTED}/.git" ]] || {
