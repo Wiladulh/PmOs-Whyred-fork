@@ -66,7 +66,7 @@ if matches:
     lines[matches[0]] = "CONFIG_NFT_REDIR=m"
 else:
     lines.append("CONFIG_NFT_REDIR=m")
-path.write_text("\\n".join(lines) + "\\n")
+path.write_text(chr(10).join(lines) + chr(10))
 print("Enabled CONFIG_NFT_REDIR=m after verifying NF_CONNTRACK and NF_NAT")
 PY
 
