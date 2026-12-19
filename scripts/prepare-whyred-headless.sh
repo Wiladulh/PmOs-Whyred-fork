@@ -38,6 +38,38 @@ KERNEL_CONFIG="${KERNEL_DIR}/config-postmarketos-qcom-sdm660.aarch64"
   exit 1
 }
 
+# Nura edge enables its nftables firewall by default. Its kernel category
+# requires nft_redir as a module; only enable it when its Kconfig dependencies
+# are already present in the Nura kernel config.
+python3 - "${KERNEL_CONFIG}" <<'PY'
+import pathlib
+import re
+import sys
+
+path = pathlib.Path(sys.argv[1])
+config = path.read_text()
+for dependency in ("NF_CONNTRACK", "NF_NAT"):
+    if not re.search(rf"(?m)^CONFIG_{dependency}=(y|m)$", config):
+        raise SystemExit(
+            f"Nura kernel config lacks CONFIG_{dependency}=y/m, "
+            "required before enabling NFT_REDIR"
+        )
+
+lines = config.splitlines()
+matches = [
+    i for i, line in enumerate(lines)
+    if re.match(r"^(?:CONFIG_NFT_REDIR=|# CONFIG_NFT_REDIR is not set$)", line)
+]
+if len(matches) > 1:
+    raise SystemExit("Nura kernel config contains duplicate CONFIG_NFT_REDIR entries")
+if matches:
+    lines[matches[0]] = "CONFIG_NFT_REDIR=m"
+else:
+    lines.append("CONFIG_NFT_REDIR=m")
+path.write_text("\\n".join(lines) + "\\n")
+print("Enabled CONFIG_NFT_REDIR=m after verifying NF_CONNTRACK and NF_NAT")
+PY
+
 # pmbootstrap enables the firewall by default during install. Validate the
 # kernel against Nura's own nftables category instead of assuming support.
 pmbootstrap -c "${PMB_CONFIG}" -p "${APORTS}" -w "${PMB_WORK}" -j 2 \
