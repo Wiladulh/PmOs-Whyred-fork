@@ -2,4 +2,4 @@ Run the audited Whyred build after restoring valid Expect prompt handlers.
 noninteractive-init-defaults-474869230a9f13b03ff15affd81fdf9e24d56cd25dfb273ed416d28b6317453e
 remove-unsupported-deviceinfo-parse-e4f43411451a6456026ccf8a87c65157e3204139117d8dbf4f464958cb6fea27
 panel_variant=tianma
-run_revision=whyred-helper-syntax-repair-20261219
+run_revision=whyred-nft-redir-kconfig-20261219
